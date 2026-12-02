@@ -42,6 +42,11 @@ button:disabled{opacity:.4;cursor:default}
 .mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:380px;margin:auto}
 .mem button{aspect-ratio:1;font-size:2rem;padding:0;border-width:3px}
 .big{font-size:2.2rem}
+.sm{padding:4px 9px;font-size:.8rem}
+.ch{display:grid;grid-template-columns:repeat(8,1fr);max-width:480px;margin:auto;border:3px solid #5b4636}
+.ch div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pc{font-size:clamp(22px,6vw,44px);line-height:1}.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}.pc.b{color:#111}
+.gb{height:6px;margin:-2px -2px 2px}
 canvas{width:100%;max-width:600px;display:block;margin:auto;background:#0b0d12;border-radius:10px;touch-action:none}
 .mono{display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:2px;aspect-ratio:1;font-size:clamp(6px,1.4vw,11px)}
 .mc{background:var(--card);border:1px solid var(--bd);padding:2px;overflow:hidden;line-height:1.15;border-bottom-width:5px}
@@ -59,12 +64,16 @@ table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:6px;text-al
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),main=$('#main');
-const VER='1.3.0';$('#ver').textContent='v'+VER;
+const VER='1.4.0';$('#ver').textContent='v'+VER;
 const COL=['#e11d48','#2563eb','#16a34a','#d97706','#9333ea','#0891b2'],C4=['#ef4444','#facc15'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const un=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
-const PCFG={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
-function perr(e){const m={network:"Can't reach the PeerJS matchmaking server (0.peerjs.com). Check internet, turn off ad-blockers/VPN, or try another network.",'peer-unavailable':'Room not found. Check the code and that the host still has the tab open.','server-error':'The PeerJS server is busy. Try again shortly.','browser-incompatible':'This browser does not support WebRTC.'};alert(m[e.type]||'Error: '+e.type)}
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
+function pc(){const c={config:ICE};let h='';try{h=localStorage.ghub_srv||''}catch(e){}if(h){const[ho,po]=h.split(':'),pt=+po||443;Object.assign(c,{host:ho,port:pt,path:'/',secure:pt===443})}return c}
+const RETRY=['network','server-error','socket-error','socket-closed'];let tries=0;
+const status=t=>{const e=$('#stat');if(e)e.textContent=t};
+function saveSrv(){try{localStorage.ghub_srv=$('#srv').value.trim()}catch(e){}alert('Saved. Everyone in the room must use the same server.')}
+function perr(e){const m={network:"The free public PeerJS matchmaking server (0.peerjs.com) is unreachable. It is run by volunteers and goes down now and then. Wait a minute and retry, check ad-blockers/VPN, or set your own server under 'Advanced' on the home page.",'peer-unavailable':'Room not found. Check the code and that the host still has the tab open.','server-error':'The PeerJS server is busy. Try again shortly.','browser-incompatible':'This browser does not support WebRTC.'};alert(m[e.type]||'Error: '+e.type)}
 let peer,conns=[],hc,host=false,me=0,players=[],G=null,code='',name='',loop=null,chat=[],py=160;
 const dot=(i,c=COL)=>`<span class="dot" style="background:${c[i%c.length]}"></span>`;
 const bar=(pl,t,c)=>`<div class="st">${pl.map((p,i)=>`<span class="chip${i===t?' on':''}">${dot(i,c)}${p}</span>`).join('')}</div>`;
@@ -92,38 +101,39 @@ function addChat(i,x){const l=$('#cl');if(!l)return;const d=document.createEleme
 /* ---------- networking (host-authoritative WebRTC via PeerJS) ---------- */
 function bc(){chk();const m={t:'room',players,g:G,lb};conns.forEach(c=>c.open&&c.send(m));ui()}
 function act(a){host?apply(a,0):hc.send({t:'act',a})}
-function apply(a,p){if(!G)return;GAMES[G.type].act(G.s,a,p,players.length);if(G.type!=='pong')bc()}
+function apply(a,p){if(!G)return;GAMES[G.type].act(G.s,a,p,players.length);if(!GAMES[G.type].rt)bc()}
 function nm(){name=esc(($('#nm')||{}).value||'').trim().slice(0,14)||'Player';try{localStorage.ghub_name=name}catch(e){}}
 function create(){
-  nm();code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
+  nm();status('Connecting…');code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
   if(peer)peer.destroy();
-  peer=new Peer('ghub'+code,PCFG);
-  peer.on('open',()=>{host=true;me=0;players=[name];ui()});
+  peer=new Peer('ghub'+code,pc());
+  peer.on('open',()=>{tries=0;host=true;me=0;players=[name];ui()});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
   peer.on('connection',c=>{
     c.on('data',m=>{
-      if(m.t==='hello'){if(players.length>=6)return rej(c,'Room is full (6 players max).');if(G&&G.s.w===null&&G.type!=='pong')return rej(c,'A game is in progress. Try again when it ends.');let n=esc(m.name).slice(0,14);if(players.includes(n))n+='#'+players.length;c.pi=players.length;players.push(n);conns.push(c);merge(m.lb);c.send({t:'you',i:c.pi});bc()}
+      if(m.t==='hello'){if(players.length>=6)return rej(c,'Room is full (6 players max).');if(G&&G.s.w===null&&!GAMES[G.type].rt)return rej(c,'A game is in progress. Try again when it ends.');let n=esc(m.name).slice(0,14);if(players.includes(n))n+='#'+players.length;c.pi=players.length;players.push(n);conns.push(c);merge(m.lb);c.send({t:'you',i:c.pi});bc()}
       else if(m.t==='act')apply(m.a,c.pi);
       else if(m.t==='chat'&&c.pi!=null)hostChat(c.pi,m.x)});
     c.on('close',()=>{if(!c.kicked)drop(c)});
   });
-  peer.on('error',e=>{if(e.type==='unavailable-id')create();else perr(e)});
+  peer.on('error',e=>{if(e.type==='unavailable-id')create();else if(RETRY.includes(e.type)&&tries<3){tries++;status(`Server busy – retrying (${tries}/3)…`);setTimeout(create,2000)}else{tries=0;status('');perr(e)}});
 }
 function join(){
-  nm();code=($('#cd').value||'').trim().toUpperCase();if(code.length!==4)return alert('Enter the 4-letter room code');
+  nm();status('Connecting…');code=($('#cd').value||'').trim().toUpperCase();if(code.length!==4)return alert('Enter the 4-letter room code');
   if(peer)peer.destroy();
-  peer=new Peer(undefined,PCFG);
+  peer=new Peer(undefined,pc());
   peer.on('open',()=>{
-    hc=peer.connect('ghub'+code,{reliable:true});
+    tries=0;status('');hc=peer.connect('ghub'+code,{reliable:true});
     hc.on('open',()=>hc.send({t:'hello',name,lb}));
     hc.on('data',m=>{
       if(m.t==='you')me=m.i;
       else if(m.t==='room'){players=m.players;G=m.g;merge(m.lb);ui()}
       else if(m.t==='chat')addChat(m.i,m.x);
       else if(m.t==='reject'){alert(m.why);location.reload()}
-      else if(m.t==='p'&&G){G.s=m.s;drawPong()}});
+      else if(m.t==='p'&&G){G.s=m.s;drawRT()}});
     hc.on('close',()=>{alert('Disconnected from host');location.reload()});
   });
-  peer.on('error',perr);
+  peer.on('error',e=>{if(RETRY.includes(e.type)&&tries<3){tries++;status(`Server busy – retrying (${tries}/3)…`);setTimeout(join,2000)}else{tries=0;status('');perr(e)}});
 }
 function rej(c,why){c.send({t:'reject',why});c.kicked=1;setTimeout(()=>c.close(),300)}
 function drop(c){conns=conns.filter(x=>x!==c);if(c.pi==null)return;
@@ -135,7 +145,7 @@ function start(t){
   const g=GAMES[t];if(players.length<g.min)return alert(g.title+' needs at least '+g.min+' players');
   if(players.length>g.max)return alert(g.title+' allows at most '+g.max+' players');
   G={type:t,s:g.init(players.length)};clearInterval(loop);
-  if(t==='pong')loop=setInterval(()=>{pongStep(G.s,players.length);if(G.s.w!==null&&!G.rec)bc();conns.forEach(c=>c.open&&c.send({t:'p',s:G.s}));drawPong()},1000/60);
+  if(g.rt)loop=setInterval(()=>{g.step(G.s,players.length);if(G.s.w!==null&&!G.rec)bc();conns.forEach(c=>c.open&&c.send({t:'p',s:G.s}));drawRT()},1000/60);
   bc();
 }
 function back(){clearInterval(loop);G=null;bc()}
@@ -143,12 +153,12 @@ function back(){clearInterval(loop);G=null;bc()}
 /* ---------- views ---------- */
 function ui(){if(!peer)return home();chatInit();if(!G)return room();game()}
 function home(){
-  let sv='';try{sv=localStorage.ghub_name||''}catch(e){}
-  main.innerHTML=`<div class="card"><h1>Play with friends, instantly</h1><p class="mu">8 multiplayer games in your browser. No accounts, no servers – just share a room code.</p></div>
+  let sv='',sv2='';try{sv=localStorage.ghub_name||'';sv2=localStorage.ghub_srv||''}catch(e){}
+  main.innerHTML=`<div class="card"><h1>Play with friends, instantly</h1><p class="mu">${Object.keys(GAMES).length} multiplayer games in your browser. No accounts, no servers – just share a room code.</p></div>
   <div class="card"><b>Your name</b><br><br><input id="nm" placeholder="Name" maxlength="14" value="${sv}"></div>
   <div class="row"><div class="card" style="flex:1"><b>Host a room</b><br><br><button class="p" onclick="create()">Create room</button></div>
   <div class="card" style="flex:1"><b>Join a room</b><br><br><div class="row"><input id="cd" placeholder="CODE" maxlength="4" size="6" value="${esc((new URLSearchParams(location.search).get('room')||'').toUpperCase().slice(0,4))}" style="text-transform:uppercase"><button class="p" onclick="join()">Join</button></div></div></div>
-  <div class="card"><b>Games</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><button onclick="help('${k}')">📖 How to play</button></div>`).join('')}</div></div>`;
+  <div id="stat" class="mu"></div><details class="card"><summary>⚙️ Advanced: custom PeerJS server</summary><p class="mu">If the free public server is down, run your own PeerJS server (npm package <code>peer</code>) on any host and enter it here as host or host:port. Everyone must use the same one. Leave blank for the default.</p><div class="row"><input id="srv" placeholder="my-server.example.com:443" value="${sv2}"><button onclick="saveSrv()">Save</button></div></details><div class="card"><b>Games</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><button onclick="help('${k}')">📖 How to play</button></div>`).join('')}</div></div>`;
 }
 function room(){
   main.innerHTML=`<div class="card"><div class="mu">Room code – share it with friends</div><div class="code">${code}</div><button onclick="copyLink()">🔗 Copy invite link</button>
@@ -157,7 +167,7 @@ function room(){
 }
 function game(){
   const g=GAMES[G.type];document.title=(G.s.w===null&&G.s.t===me?'● Your turn – ':'')+'Game Hub';
-  if(G.type==='pong'){if(!$('#cv'))buildPong();return drawPong()}
+  if(g.rt){if(!$('#cv'))buildRT();return drawRT()}
   main.innerHTML=`<div class="gh"><h2>${g.icon} ${g.title}</h2><div class="row"><button onclick="help('${G.type}')">📖 How to play</button>${host&&G.s.w!==null?'<button class="p" onclick="start(G.type)">🔁 Rematch</button>':''}${host?'<button onclick="back()">← Lobby</button>':''}</div></div><div class="card">${g.render(G.s,me,players)}</div>`;
 }
 
@@ -187,41 +197,49 @@ c4:{title:'Connect 4',icon:'🔴',min:2,max:2,
   if(s.w===null){if(s.b.every(x=>x>=0))s.w=-1;else s.t=1-p}},
  render:(s,me,pl)=>bar(pl,s.w===null?s.t:-1,C4)+msg(s,me,pl)+`<div class="c4">${s.b.map((v,i)=>`<div onclick="act({c:${i%7}})" style="${v>=0?'background:'+C4[v]:''}"></div>`).join('')}</div>`},
 
-pong:{title:'Pong',icon:'🏓',min:1,max:6,seats:2,rk:2,
+pong:{title:'Pong',icon:'🏓',min:1,max:6,seats:2,rk:2,rt:1,step:pongStep,
  how:'Move your paddle up and down to bounce the ball back. If the ball passes your paddle, your opponent scores. First to 7 points wins. Controls: move your mouse or finger over the court, or use W/S or the ↑/↓ keys. The host is the left paddle and the second player is the right. If you are alone, you play an AI; extra players spectate.',
  init:()=>({bx:300,by:200,vx:4,vy:2,p:[160,160],sc:[0,0],w:null}),
  act(s,a,p){if(p<2)s.p[p]=Math.max(0,Math.min(320,a.y))}},
 
-mono:{title:'Monopoly (lite)',icon:'🎩',min:2,max:6,
- how:'Roll the dice on your turn and move around the 40-square board. Land on an unowned property to buy it (or pass). Land on someone else\'s property and you pay them 10% of its price as rent. Passing GO pays $200, taxes cost $100, Chance and Community squares give or take a random amount, and Go To Jail sends you to Jail. Doubles let you roll again. Run out of money and you are bankrupt – the last player standing wins. Houses, trading and mortgages are not included.',
- init(n){return{pos:Array(n).fill(0),cash:Array(n).fill(1500),own:{},t:0,d:[1,2],ph:'roll',out:Array(n).fill(false),log:['Game started!'],w:null}},
- act(s,a,p,n){
-  if(s.w!==null||p!==s.t)return;const pl=i=>players[i],sq=BD[s.pos[p]],L=m=>{s.log.unshift(m);s.log.length=Math.min(s.log.length,30)};
-  if(a.k==='roll'&&s.ph==='roll'){
-   s.d=[1+Math.random()*6|0,1+Math.random()*6|0];const o=s.pos[p];s.pos[p]=(o+s.d[0]+s.d[1])%40;
-   if(s.pos[p]<o){s.cash[p]+=200;L(pl(p)+' passed GO (+$200)')}
-   const q=BD[s.pos[p]];s.ph='end';L(`${pl(p)} rolled ${s.d[0]+s.d[1]} → ${q[0]}`);
-   if(q[1]){const ow=s.own[s.pos[p]];
-    if(ow===undefined){if(s.cash[p]>=q[1])s.ph='buy'}
-    else if(ow!==p){const r=Math.round(q[1]/10);s.cash[p]-=r;s.cash[ow]+=r;L(`${pl(p)} pays $${r} rent to ${pl(ow)}`)}}
-   else if(q[0]==='Go To Jail'){s.pos[p]=10;L(pl(p)+' goes to Jail!');s.d=[1,2]}
-   else if(q[0].includes('Tax')){s.cash[p]-=100;L(pl(p)+' pays $100 tax')}
-   else if(q[0]==='Chance'||q[0]==='Community'){const x=(Math.random()*7|0)*50-100;s.cash[p]+=x;L(`${pl(p)} ${x>=0?'gains':'loses'} $${Math.abs(x)} (${q[0]})`)}
-   if(s.cash[p]<0){s.out[p]=true;for(const k in s.own)if(s.own[k]===p)delete s.own[k];L(pl(p)+' is bankrupt!');s.ph='end';s.d=[1,2]}
-   const alive=s.out.map((o,i)=>o?-1:i).filter(i=>i>=0);if(alive.length===1)s.w=alive[0];
-  }else if(a.k==='buy'&&s.ph==='buy'){s.cash[p]-=sq[1];s.own[s.pos[p]]=p;s.ph='end';L(`${pl(p)} buys ${sq[0]} for $${sq[1]}`)}
-  else if(a.k==='skip'&&s.ph==='buy')s.ph='end';
-  else if(a.k==='end'&&s.ph==='end'){if(s.d[0]!==s.d[1]||s.out[p]){do{s.t=(s.t+1)%n}while(s.out[s.t])}s.ph='roll'}},
+mono:{title:'Monopoly',icon:'🎩',min:2,max:6,
+ how:'Everyone starts with $1500. Roll the dice and move around the 40-square board. Buy unowned properties (no auctions – if you pass, it stays unowned). Landing on someone else\'s property means paying rent: railroads scale with how many the owner has, utilities pay 4× (or 10× with both) the dice roll, and colour-group properties pay double base rent once the owner holds the whole set. Own a full set to build houses (up to 4) then a hotel; build evenly. You can mortgage properties for half their price (unmortgage costs +10%) and sell houses back for half. Pass GO for $200, pay $200 income tax and $100 luxury tax, and draw Chance / Community Chest cards. Jail: after Go To Jail, 3 doubles or certain cards, leave by rolling doubles, paying $50 or using a Get Out of Jail Free card (forced out after 3 turns). Doubles roll again. If you cannot pay a debt, mortgage or sell assets, otherwise you go bankrupt and your assets go to the creditor. Last player standing wins. (Trading is not included.)',
+ init(n){const z=v=>Array(n).fill(v);return{pos:z(0),cash:z(1500),own:{},t:0,d:[1,2],ph:'roll',out:z(false),jail:z(false),jt:z(0),gj:z(0),dc:0,cred:null,log:['Game started! Everyone has $1500.'],w:null}},
+ act(s,a,p,n){mpAct(s,a,p,n)},
  render(s,me,pl){
-  const rc=i=>i<=10?[10,10-i]:i<20?[20-i,0]:i<=30?[0,i-20]:[i-30,10];
-  const cells=BD.map((q,i)=>{const[r,c]=rc(i),ow=s.own[i];
-   const tk=s.pos.map((p,j)=>p===i&&!s.out[j]?`<span class="tk" style="background:${COL[j]}"></span>`:'').join('');
-   return `<div class="mc" style="grid-area:${r+1}/${c+1};border-bottom-color:${ow!==undefined?COL[ow]:'var(--bd)'}"><b>${q[0]}</b>${q[1]?'<br>$'+q[1]:''}<br>${tk}</div>`}).join('');
-  const my=s.t===me&&s.w===null,q=BD[s.pos[s.t]];
-  const btns=my?(s.ph==='roll'?'<button class="p" onclick="act({k:\'roll\'})">🎲 Roll dice</button>':s.ph==='buy'?`<button class="p" onclick="act({k:'buy'})">Buy ${q[0]} ($${q[1]})</button><button onclick="act({k:'skip'})">Pass</button>`:'<button class="p" onclick="act({k:\'end\'})">End turn</button>'):'';
-  const head=s.w!==null?`<h2>🏆 ${pl[s.w]} wins!</h2>`:`<b>${dot(s.t)}${pl[s.t]}'s turn</b><div>🎲 ${s.d[0]} + ${s.d[1]}</div>`;
+  const rc=i=>i<=10?[10,10-i]:i<20?[20-i,0]:i<=30?[0,i-20]:[i-30,10],hs=o=>o.h>4?'🏨':'🏠'.repeat(o.h);
+  const cells=SQ.map((q,i)=>{const[r,c]=rc(i),o=s.own[i],tk=s.pos.map((p,j)=>p===i&&!s.out[j]?`<span class="tk" style="background:${COL[j]}"></span>`:'').join('');
+   return `<div class="mc" style="grid-area:${r+1}/${c+1};border-bottom-color:${o?COL[o.o]:'var(--bd)'};${o&&o.m?'opacity:.5':''}">${isP(q)?`<div class="gb" style="background:${GC[q.g]}"></div>`:''}<b>${q.n}</b>${q.pr?'<br>$'+q.pr:''}${o&&o.h?'<br>'+hs(o):''}<br>${tk}</div>`}).join('');
+  const my=s.t===me&&s.w===null,sq=SQ[s.pos[s.t]],B=(k,l,c)=>`<button class="${c||''}" onclick="act({k:'${k}'})">${l}</button>`;
+  let btns='';if(my){if(s.ph==='roll')btns=B('roll','🎲 Roll dice','p')+(s.jail[me]?(s.cash[me]>=50?B('pay','Pay $50'):'')+(s.gj[me]?B('card','Use Jail-Free card'):''):'');
+   else if(s.ph==='buy')btns=B('buy',`Buy ${sq.n} ($${sq.pr})`,'p')+B('skip','Pass');
+   else if(s.ph==='end')btns=B('end','End turn','p');
+   else if(s.ph==='debt')btns=B('bk','Declare bankruptcy')+'<div class="mu">Or mortgage / sell below to pay your debt</div>'}
+  const head=s.w!==null?`<h2>🏆 ${pl[s.w]} wins!</h2>`:`<b>${dot(s.t)}${pl[s.t]}${s.jail[s.t]?' ⛓ (in Jail)':''}</b><div>🎲 ${s.d[0]} + ${s.d[1]}</div>`;
   const sc=pl.map((p,i)=>`<div>${dot(i)}${p}: ${s.out[i]?'out':'$'+s.cash[i]}</div>`).join('');
-  return `<div class="mono">${cells}<div class="mid">${head}<div class="row">${btns}</div>${sc}<div class="log">${s.log.slice(0,4).join('<br>')}</div></div></div>`}},
+  const mine=Object.keys(s.own).map(Number).filter(i=>s.own[i].o===me).sort((a,b)=>a-b),can=my&&s.ph!=='buy';
+  const pan=mine.length?`<div class="card"><b>Your properties</b>${mine.map(i=>{const q=SQ[i],o=s.own[i],bt=[],b2=(k,l)=>bt.push(`<button class="sm" onclick="act({k:'${k}',i:${i}})">${l}</button>`);
+   if(can){if(s.ph!=='debt'&&canBuild(s,me,i))b2('build','🏠+ $'+HC[q.g]);if(canSell(s,me,i))b2('sell','🏠−');if(canMort(s,me,i))b2('mort','Mortgage +$'+q.pr/2);if(s.ph!=='debt'&&canUn(s,me,i))b2('unmort','Unmortgage')}
+   return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--bd);padding:4px 0"><span>${isP(q)?`<span class="dot" style="background:${GC[q.g]}"></span>`:''}${q.n} ${o.m?'<i>(mortgaged)</i>':o.h?hs(o):''}</span><span class="row">${bt.join('')}</span></div>`}).join('')}</div>`:'';
+  return `<div class="mono">${cells}<div class="mid">${head}<div class="row" style="justify-content:center">${btns}</div>${sc}<div class="log">${s.log.slice(0,4).join('<br>')}</div></div></div>${pan}`}},
+
+chess:{title:'Chess',icon:'♟️',min:2,max:2,
+ how:'Standard chess. The host plays White and moves first; the other player is Black (the board is flipped for them). Click one of your pieces to see its legal moves (green), then click a destination. Castling, en passant and check are all enforced; pawns that reach the last rank promote to a queen automatically. You win by checkmate; stalemate is a draw. (Resigning, draw offers and the 50-move rule are not included.)',
+ init(){const b=Array(64).fill(null),bk='RNBQKBNR';for(let c=0;c<8;c++){b[c]='b'+bk[c];b[8+c]='bP';b[48+c]='wP';b[56+c]='w'+bk[c]}return{b,t:0,cast:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,w:null,last:null,chk:false}},
+ act(s,a,p){if(s.w!==null||p!==s.t)return;const m=legal(s,p).find(m=>m[0]===a.f&&m[1]===a.to);if(!m)return;
+  const x=s.b[m[0]],me=x[0];s.b=mk(s,m);
+  if(x[1]==='K'){s.cast[me+'K']=s.cast[me+'Q']=0}
+  for(const[q,k]of[[56,'wQ'],[63,'wK'],[0,'bQ'],[7,'bK']])if(m[0]===q||m[1]===q)s.cast[k]=0;
+  s.ep=x[1]==='P'&&Math.abs(m[1]-m[0])===16?(m[0]+m[1])/2:-1;s.last=[m[0],m[1]];s.t=1-p;
+  const kg=s.b.indexOf((s.t?'b':'w')+'K');s.chk=atk(s.b,kg,p);
+  if(!legal(s,s.t).length)s.w=s.chk?p:-1},
+ render(s,me,pl){const L=me===s.t&&s.w===null?legal(s,me):[],tg=sel!=null?L.filter(m=>m[0]===sel).map(m=>m[1]):[],idx=[...Array(64).keys()];if(me===1)idx.reverse();
+  return bar(pl.map((p,i)=>(i?'⚫ ':'⚪ ')+p),s.w===null?s.t:-1)+`<p class="st">${s.w!==null?(s.w<0?'Stalemate – draw!':pl[s.w]+' wins by checkmate! 🎉'):(s.t===me?'Your turn':pl[s.t]+"'s turn")}${s.chk&&s.w===null?' – CHECK!':''}</p><div class="ch">${idx.map(i=>{const x=s.b[i],dk=((i>>3)+(i&7))&1;return `<div onclick="chClick(${i})" style="background:${i===sel?'#facc15':tg.includes(i)?'#86efac':dk?'#b58863':'#f0d9b5'};${s.last&&s.last.includes(i)&&i!==sel?'box-shadow:inset 0 0 0 3px #f59e0bbb':''}"><span class="pc ${x?x[0]:''}">${x?PCS[x[1]]:''}</span></div>`}).join('')}</div>`}},
+
+tennis:{title:'Tennis',icon:'🎾',min:1,max:6,seats:2,rk:2,rt:1,step:tennisStep,
+ how:'A top-down 1v1 tennis match, first to 5 points. Move your player around your half of the court with the ARROW KEYS (or WASD, or the on-screen arrows on a phone). When the ball comes close to you, press SPACE (or tap HIT) to swing – the glowing circle shows your reach. Hit the ball while it is inside that circle. Where the ball is relative to you and which way you are moving sets the angle, and rallies get faster. If the ball gets past your baseline or you knock it out sideways, your opponent scores. You can only swing about twice a second, so time it! The host is the bottom player. Alone in the room you play an AI.',
+ init:()=>({px:[200,200],py:[540,60],k:[{},{}],b:{x:200,y:300,vx:0,vy:4.5},hl:1,rl:0,sc:[0,0],w:null,sw:[0,0],cd:[0,0]}),
+ act(s,a,p){if(p>1)return;if(a.k)s.k[p]={l:!!a.k.l,r:!!a.k.r,u:!!a.k.u,d:!!a.k.d};if(a.hit&&s.cd[p]<=0){s.sw[p]=10;s.cd[p]=30}}},
 
 rps:{title:'Rock Paper Scissors',icon:'✌️',min:2,max:2,
  how:'Both players secretly pick Rock, Paper or Scissors at the same time. Rock beats Scissors, Scissors beats Paper, Paper beats Rock. Matching picks replay the round. First to win 3 rounds takes the match.',
@@ -260,7 +278,115 @@ gmk:{title:'Gomoku',icon:'⭕',min:2,max:2,
   if(s.w===null){if(s.b.every(x=>x>=0))s.w=-1;else s.t=1-p}},
  render:(s,me,pl)=>bar(pl,s.w===null?s.t:-1,['#111','#fff'])+msg(s,me,pl)+`<div class="gm">${s.b.map((v,i)=>`<div onclick="act({i:${i}})">${v>=0?`<i style="background:${v?'#fff':'#111'};${i===s.last?'outline:2px solid red':''}"></i>`:''}</div>`).join('')}</div>`}
 };
-const BD="Go,Mediterranean:60,Community,Baltic:60,Income Tax,Reading RR:200,Oriental:100,Chance,Vermont:100,Connecticut:120,Jail,St. Charles:140,Electric Co:150,States:140,Virginia:160,Penn RR:200,St. James:180,Community,Tennessee:180,New York:200,Free Parking,Kentucky:220,Chance,Indiana:220,Illinois:240,B&O RR:200,Atlantic:260,Ventnor:260,Water Works:150,Marvin:280,Go To Jail,Pacific:300,N. Carolina:300,Community,Pennsylvania:320,Short Line:200,Chance,Park Place:350,Luxury Tax,Boardwalk:400".split(',').map(x=>{const[a,b]=x.split(':');return[a,+b||0]});
+const SQ=("Go;Mediterranean Ave:0:60:2,10,30,90,160,250;Community Chest;Baltic Ave:0:60:4,20,60,180,320,450;Income Tax;Reading RR:R:200;Oriental Ave:1:100:6,30,90,270,400,550;Chance;Vermont Ave:1:100:6,30,90,270,400,550;Connecticut Ave:1:120:8,40,100,300,450,600;Jail;St. Charles Pl:2:140:10,50,150,450,625,750;Electric Co:U:150;States Ave:2:140:10,50,150,450,625,750;Virginia Ave:2:160:12,60,180,500,700,900;Penn. RR:R:200;St. James Pl:3:180:14,70,200,550,750,950;Community Chest;Tennessee Ave:3:180:14,70,200,550,750,950;New York Ave:3:200:16,80,220,600,800,1000;Free Parking;Kentucky Ave:4:220:18,90,250,700,875,1050;Chance;Indiana Ave:4:220:18,90,250,700,875,1050;Illinois Ave:4:240:20,100,300,750,925,1100;B&O RR:R:200;Atlantic Ave:5:260:22,110,330,800,975,1150;Ventnor Ave:5:260:22,110,330,800,975,1150;Water Works:U:150;Marvin Gardens:5:280:24,120,360,850,1025,1200;Go To Jail;Pacific Ave:6:300:26,130,390,900,1100,1275;N. Carolina Ave:6:300:26,130,390,900,1100,1275;Community Chest;Penn. Ave:6:320:28,150,450,1000,1200,1400;Short Line RR:R:200;Chance;Park Place:7:350:35,175,500,1100,1300,1500;Luxury Tax;Boardwalk:7:400:50,200,600,1400,1700,2000").split(';').map(x=>{const[n,g,p,r]=x.split(':');return{n,g:g===undefined?null:g,pr:+p||0,r:r?r.split(',').map(Number):null}});
+const GC=['#8b5a2b','#7dd3fc','#f472b6','#fb923c','#ef4444','#facc15','#22c55e','#2563eb'],HC=[50,50,100,100,150,150,200,200];
+const CH=[['Advance to GO','go'],['Advance to Illinois Ave','to',24],['Advance to St. Charles Pl','to',11],['Go to Jail','jail'],['Bank pays you a $50 dividend','cash',50],['Go back 3 spaces','back'],['Pay poor tax $15','cash',-15],['Take a trip to Reading RR','to',5],['Advance to Boardwalk','to',39],['Building loan matures: collect $150','cash',150],['Get Out of Jail Free','gj'],['Advance to nearest Railroad (pay double rent)','rr'],['Pay each player $50','each',-50]];
+const CC=[['Bank error in your favour: collect $200','cash',200],["Doctor's fee: pay $50",'cash',-50],['Stock sale: collect $50','cash',50],['Go to Jail','jail'],['Advance to GO','go'],['Tax refund: collect $20','cash',20],['Hospital fees: pay $100','cash',-100],['Life insurance matures: collect $100','cash',100],['Get Out of Jail Free','gj'],['Collect $50 from every player','each',50],['School fees: pay $50','cash',-50]];
+const pick=a=>a[Math.random()*a.length|0],isP=q=>q.g!==null&&q.g!=='R'&&q.g!=='U';
+const grp=g=>SQ.map((q,i)=>q.g===String(g)?i:-1).filter(i=>i>=0);
+const hasSet=(s,p,g)=>grp(g).every(i=>s.own[i]&&s.own[i].o===p);
+function canBuild(s,p,i){const q=SQ[i],o=s.own[i];if(!o||o.o!==p||!isP(q)||o.h>=5||s.cash[p]<HC[q.g]||!hasSet(s,p,q.g))return false;const g=grp(q.g);return g.every(j=>!s.own[j].m)&&o.h<=Math.min(...g.map(j=>s.own[j].h))}
+function canSell(s,p,i){const q=SQ[i],o=s.own[i];return !!o&&o.o===p&&isP(q)&&o.h>0&&o.h>=Math.max(...grp(q.g).map(j=>s.own[j]?s.own[j].h:0))}
+function canMort(s,p,i){const q=SQ[i],o=s.own[i];return !!o&&o.o===p&&!o.m&&(!isP(q)||grp(q.g).every(j=>!s.own[j]||s.own[j].h===0))}
+function canUn(s,p,i){const o=s.own[i];return !!o&&o.o===p&&o.m&&s.cash[p]>=Math.ceil(SQ[i].pr/2*1.1)}
+const lg=(s,m)=>{s.log.unshift(m);s.log.length=Math.min(s.log.length,40)};
+function rent(s,i,ds,mult){const q=SQ[i],o=s.own[i],ow=o.o;
+  if(q.g==='R')return 25*(1<<([5,15,25,35].filter(j=>s.own[j]&&s.own[j].o===ow).length-1))*mult;
+  if(q.g==='U')return ds*([12,28].filter(j=>s.own[j]&&s.own[j].o===ow).length===2?10:4);
+  return o.h?q.r[o.h]:q.r[0]*(hasSet(s,ow,q.g)?2:1)}
+function nextT(s,n){do{s.t=(s.t+1)%n}while(s.out[s.t]);s.ph='roll';s.dc=0}
+function jail(s,p){s.pos[p]=10;s.jail[p]=true;s.jt[p]=0;s.dc=0;s.ph='end';lg(s,players[p]+' goes to Jail')}
+function pay(s,p,to,amt){s.cash[p]-=amt;if(to!=null)s.cash[to]+=amt;s.cred=to}
+function bankrupt(s,p,n){const c=s.cred;for(const k in s.own){const o=s.own[k];if(o.o!==p)continue;if(c!=null&&c!==p)s.own[k]={o:c,h:0,m:o.m};else delete s.own[k]}
+  if(c!=null&&c!==p)s.cash[c]+=Math.max(0,s.cash[p]);s.cash[p]=0;s.out[p]=true;lg(s,players[p]+' is bankrupt!');
+  const al=s.out.map((o,i)=>o?-1:i).filter(i=>i>=0);if(al.length===1)s.w=al[0];else nextT(s,n)}
+function settle(s,p,n){if(s.cash[p]>=0||s.ph==='debt')return;let liq=s.cash[p];
+  for(const k in s.own){const o=s.own[k];if(o.o!==p)continue;if(!o.m)liq+=SQ[k].pr/2;liq+=o.h*(HC[SQ[k].g]||0)/2}
+  if(liq<0)bankrupt(s,p,n);else{s.ph='debt';lg(s,players[p]+' must raise cash')}}
+function card(s,p,n,c){const[,t,v]=c;
+  if(t==='cash'){s.cash[p]+=v;s.cred=null}
+  else if(t==='jail')jail(s,p);else if(t==='gj')s.gj[p]++;
+  else if(t==='go'){s.pos[p]=0;s.cash[p]+=200}
+  else if(t==='to'){if(v<s.pos[p])s.cash[p]+=200;s.pos[p]=v;land(s,p,n)}
+  else if(t==='back'){s.pos[p]=(s.pos[p]+37)%40;land(s,p,n)}
+  else if(t==='rr'){let x=s.pos[p];do{x=(x+1)%40}while(SQ[x].g!=='R');if(x<s.pos[p])s.cash[p]+=200;s.pos[p]=x;land(s,p,n,2)}
+  else if(t==='each'){s.cred=null;players.forEach((_,j)=>{if(j===p||s.out[j])return;const x=v>0?Math.min(v,Math.max(0,s.cash[j])):v;s.cash[j]-=x;s.cash[p]+=x})}}
+function land(s,p,n,mult=1){const i=s.pos[p],q=SQ[i],nm=players[p];s.ph='end';
+  if(q.g!==null){const o=s.own[i];
+    if(!o){if(s.cash[p]>=q.pr)s.ph='buy'}
+    else if(o.o!==p&&!o.m){const r=rent(s,i,s.d[0]+s.d[1],mult);lg(s,`${nm} pays $${r} rent to ${players[o.o]}`);pay(s,p,o.o,r)}}
+  else if(q.n==='Go To Jail')jail(s,p);
+  else if(q.n==='Income Tax'){lg(s,nm+' pays $200 income tax');pay(s,p,null,200)}
+  else if(q.n==='Luxury Tax'){lg(s,nm+' pays $100 luxury tax');pay(s,p,null,100)}
+  else if(q.n==='Chance'||q.n==='Community Chest'){const c=pick(q.n==='Chance'?CH:CC);lg(s,`${nm} draws: ${c[0]}`);card(s,p,n,c)}
+  if(s.cash[p]<0&&!s.out[p])settle(s,p,n)}
+function mpAct(s,a,p,n){
+  if(s.w!==null||p!==s.t||s.out[p])return;const k=a.k,i=a.i,nm=players[p];
+  if(k==='roll'&&s.ph==='roll'){
+    s.d=[1+Math.random()*6|0,1+Math.random()*6|0];const dbl=s.d[0]===s.d[1],sum=s.d[0]+s.d[1];
+    if(s.jail[p]){
+      if(dbl){s.jail[p]=false;s.jt[p]=0;s.dc=0;lg(s,nm+' rolls doubles and leaves Jail')}
+      else if(++s.jt[p]<3){lg(s,`${nm} rolled ${s.d[0]}+${s.d[1]} and stays in Jail`);s.ph='end';return}
+      else{s.jail[p]=false;s.jt[p]=0;lg(s,nm+' pays $50 to leave Jail');pay(s,p,null,50)}
+    }else if(dbl){if(++s.dc>=3){lg(s,nm+' rolled 3 doubles – Jail!');return jail(s,p)}}else s.dc=0;
+    const o=s.pos[p];s.pos[p]=(o+sum)%40;if(s.pos[p]<o){s.cash[p]+=200;lg(s,nm+' passed GO (+$200)')}
+    lg(s,`${nm} rolled ${sum} → ${SQ[s.pos[p]].n}`);land(s,p,n)}
+  else if(k==='buy'&&s.ph==='buy'){const q=SQ[s.pos[p]];s.cash[p]-=q.pr;s.own[s.pos[p]]={o:p,h:0,m:false};s.ph='end';lg(s,`${nm} buys ${q.n} for $${q.pr}`)}
+  else if(k==='skip'&&s.ph==='buy')s.ph='end';
+  else if(k==='pay'&&s.jail[p]&&s.ph==='roll'&&s.cash[p]>=50){pay(s,p,null,50);s.jail[p]=false;s.jt[p]=0;lg(s,nm+' pays $50 to leave Jail')}
+  else if(k==='card'&&s.jail[p]&&s.ph==='roll'&&s.gj[p]>0){s.gj[p]--;s.jail[p]=false;s.jt[p]=0;lg(s,nm+' uses a Get Out of Jail Free card')}
+  else if(k==='end'&&s.ph==='end'&&s.cash[p]>=0){if(s.d[0]===s.d[1]&&s.dc>0&&!s.jail[p])s.ph='roll';else nextT(s,n)}
+  else if(k==='bk'&&s.ph==='debt')bankrupt(s,p,n);
+  else if(['build','sell','mort','unmort'].includes(k)&&s.ph!=='buy'){
+    if(k==='build'&&s.ph!=='debt'&&canBuild(s,p,i)){s.cash[p]-=HC[SQ[i].g];s.own[i].h++;lg(s,`${nm} builds on ${SQ[i].n}`)}
+    else if(k==='sell'&&canSell(s,p,i)){s.cash[p]+=HC[SQ[i].g]/2;s.own[i].h--}
+    else if(k==='mort'&&canMort(s,p,i)){s.cash[p]+=SQ[i].pr/2;s.own[i].m=true;lg(s,`${nm} mortgages ${SQ[i].n}`)}
+    else if(k==='unmort'&&s.ph!=='debt'&&canUn(s,p,i)){s.cash[p]-=Math.ceil(SQ[i].pr/2*1.1);s.own[i].m=false}
+    if(s.ph==='debt'&&s.cash[p]>=0)s.ph='end'}}
+
+/* ---------- Chess engine ---------- */
+const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],PCS={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};let sel=null;
+function atk(b,sq,by){const r=sq>>3,c=sq&7,col=by?'b':'w',at=(R,C)=>R>=0&&R<8&&C>=0&&C<8?b[R*8+C]:null,pr=by?r-1:r+1;
+  for(const dc of[-1,1])if(at(pr,c+dc)===col+'P')return true;
+  for(const[a,d]of KN)if(at(r+a,c+d)===col+'N')return true;
+  for(const[a,d]of DIRS){if(at(r+a,c+d)===col+'K')return true;let R=r+a,C=c+d;
+    while(R>=0&&R<8&&C>=0&&C<8){const x=b[R*8+C];if(x){if(x[0]===col&&(x[1]==='Q'||x[1]===(a&&d?'B':'R')))return true;break}R+=a;C+=d}}
+  return false}
+function gen(s,col){const b=s.b,out=[],me=col?'b':'w';
+  for(let i=0;i<64;i++){const x=b[i];if(!x||x[0]!==me)continue;const r=i>>3,c=i&7,t=x[1];
+    const add=(R,C)=>{if(R<0||R>7||C<0||C>7)return false;const y=b[R*8+C];if(y&&y[0]===me)return false;out.push([i,R*8+C]);return !y};
+    if(t==='P'){const d=col?1:-1,st=col?1:6;
+      if(r+d>=0&&r+d<8&&!b[(r+d)*8+c]){out.push([i,(r+d)*8+c]);if(r===st&&!b[(r+2*d)*8+c])out.push([i,(r+2*d)*8+c])}
+      for(const dc of[-1,1]){const R=r+d,C=c+dc;if(C<0||C>7||R<0||R>7)continue;const y=b[R*8+C];if(y&&y[0]!==me)out.push([i,R*8+C]);else if(R*8+C===s.ep)out.push([i,R*8+C,'ep'])}}
+    else if(t==='N')KN.forEach(([a,d])=>add(r+a,c+d));
+    else if(t==='K'){DIRS.forEach(([a,d])=>add(r+a,c+d));const row=col?0:7;
+      if(i===row*8+4&&!atk(b,i,1-col)){
+        if(s.cast[me+'K']&&!b[row*8+5]&&!b[row*8+6]&&b[row*8+7]===me+'R'&&!atk(b,row*8+5,1-col))out.push([i,row*8+6,'ck']);
+        if(s.cast[me+'Q']&&!b[row*8+3]&&!b[row*8+2]&&!b[row*8+1]&&b[row*8]===me+'R'&&!atk(b,row*8+3,1-col))out.push([i,row*8+2,'cq'])}}
+    else{const ds=t==='R'?DIRS.filter(d=>!d[0]||!d[1]):t==='B'?DIRS.filter(d=>d[0]&&d[1]):DIRS;for(const[a,d]of ds){let R=r+a,C=c+d;while(add(R,C)){R+=a;C+=d}}}}
+  return out}
+function mk(s,m){const b=s.b.slice(),[f,t,fl]=m,x=b[f];b[t]=x;b[f]=null;
+  if(fl==='ep')b[(f>>3)*8+(t&7)]=null;if(fl==='ck'){b[t-1]=b[t+1];b[t+1]=null}if(fl==='cq'){b[t+1]=b[t-2];b[t-2]=null}
+  if(x[1]==='P'&&(t>>3===0||t>>3===7))b[t]=x[0]+'Q';return b}
+function legal(s,col){return gen(s,col).filter(m=>{const b=mk(s,m);return !atk(b,b.indexOf((col?'b':'w')+'K'),1-col)})}
+function chClick(i){const s=G.s;if(s.w!==null||s.t!==me)return;const x=s.b[i],L=legal(s,me);
+  if(sel!==null&&L.some(m=>m[0]===sel&&m[1]===i)){act({f:sel,to:i});sel=null}
+  else sel=x&&x[0]===(me?'b':'w')&&L.some(m=>m[0]===i)?i:null;game()}
+
+/* ---------- Tennis engine ---------- */
+function tennisStep(s,n){
+  if(s.w!==null)return;const b=s.b;
+  for(let p=0;p<2;p++){let k=s.k[p];const ai=p===1&&n<2;
+    if(ai){const ty=b.vy<0?Math.max(30,Math.min(270,b.y)):90;k={l:b.x<s.px[1]-10,r:b.x>s.px[1]+10,u:s.py[1]>ty+6,d:s.py[1]<ty-6};
+      if(s.cd[1]<=0&&b.vy<0&&Math.hypot(b.x-s.px[1],b.y-s.py[1])<40&&Math.random()<.7){s.sw[1]=10;s.cd[1]=30}}
+    const sp=ai?3.8:5.5,dx=(k.r?1:0)-(k.l?1:0),dy=(k.d?1:0)-(k.u?1:0);
+    s.px[p]=Math.max(15,Math.min(385,s.px[p]+dx*sp));s.py[p]=Math.max(p?20:320,Math.min(p?280:580,s.py[p]+dy*sp));
+    if(s.cd[p]>0)s.cd[p]--;
+    if(s.sw[p]>0){s.sw[p]--;if(s.hl!==p&&Math.hypot(b.x-s.px[p],b.y-s.py[p])<52){s.hl=p;s.rl++;b.vy=(p?1:-1)*Math.min(13,6+s.rl*.5);b.vx=(b.x-s.px[p])/52*5+dx*2.5;s.sw[p]=0}}}
+  b.x+=b.vx;b.y+=b.vy;let w=-1;
+  if(b.x<0||b.x>400)w=1-s.hl;else if(b.y>600)w=1;else if(b.y<0)w=0;
+  if(w>=0){s.sc[w]++;if(s.sc[w]>=5)s.w=w;else{Object.assign(b,{x:200,y:300,vx:(Math.random()-.5)*3,vy:w?4.5:-4.5});s.hl=w;s.rl=0}}
+}
 
 /* ---------- Pong engine ---------- */
 function pongStep(s,n){
@@ -271,16 +397,22 @@ function pongStep(s,n){
     if(Math.abs(s.bx-x)<12&&s.by>y-4&&s.by<y+84&&(i?s.vx>0:s.vx<0)){s.vx=-s.vx*1.06;s.vy=((s.by-y-40)/40)*5}}
   if(s.bx<0||s.bx>600){const w=s.bx<0?1:0;s.sc[w]++;if(s.sc[w]>=7)s.w=w;Object.assign(s,{bx:300,by:200,vx:w?-4:4,vy:Math.random()*4-2})}
 }
-function buildPong(){
-  main.innerHTML=`<div class="gh"><h2>🏓 Pong</h2><div class="row"><button onclick="help('pong')">📖 How to play</button>${host?'<button class="p" id="rm" hidden onclick="start(\'pong\')">🔁 Rematch</button>':''}${host?'<button onclick="back()">← Lobby</button>':''}</div></div>
-  <div class="card"><canvas id="cv" width="600" height="400"></canvas>
-  <p class="mu" style="text-align:center">${me<2?'You are the '+(me?'RIGHT':'LEFT')+' paddle':'Spectating'}${players.length<2?' · Solo mode vs. AI (a friend can still join)':''}</p></div>`;
-  const cv=$('#cv'),mv=e=>{if(me>1)return;const r=cv.getBoundingClientRect();py=Math.max(0,Math.min(320,(e.clientY-r.top)*400/r.height-40));act({y:py})};
-  cv.onmousemove=mv;cv.ontouchmove=e=>{e.preventDefault();mv(e.touches[0])};
+function buildRT(){const g=GAMES[G.type],T=G.type==='tennis';
+  main.innerHTML=`<div class="gh"><h2>${g.icon} ${g.title}</h2><div class="row"><button onclick="help('${G.type}')">📖 How to play</button>${host?`<button class="p" id="rm" hidden onclick="start(G.type)">🔁 Rematch</button><button onclick="back()">← Lobby</button>`:''}</div></div>
+  <div class="card"><canvas id="cv" width="${T?400:600}" height="${T?600:400}" style="max-width:${T?400:600}px"></canvas>
+  <p class="mu" style="text-align:center">${me<2?(T?'You are the '+(me?'TOP':'BOTTOM')+' player':'You are the '+(me?'RIGHT':'LEFT')+' paddle'):'Spectating'}${players.length<2?' · Solo mode vs. AI (a friend can still join)':''}</p>
+  ${T&&me<2?`<div class="row" style="justify-content:center">${[['ArrowLeft','◀'],['ArrowUp','▲'],['ArrowDown','▼'],['ArrowRight','▶']].map(([k,l])=>`<button class="big sm" onpointerdown="keys['${k}']=1" onpointerup="delete keys['${k}']" onpointerleave="delete keys['${k}']">${l}</button>`).join('')}<button class="p big sm" onpointerdown="act({hit:1})">HIT 🎾</button></div>`:''}</div>`;
+  if(!T){const cv=$('#cv'),mv=e=>{if(me>1)return;const r=cv.getBoundingClientRect();py=Math.max(0,Math.min(320,(e.clientY-r.top)*400/r.height-40));act({y:py})};
+    cv.onmousemove=mv;cv.ontouchmove=e=>{e.preventDefault();mv(e.touches[0])}}
 }
-const keys={};
-onkeydown=e=>{if(document.activeElement.tagName==='INPUT')return;keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()};onkeyup=e=>delete keys[e.key];
-setInterval(()=>{if(!G||G.type!=='pong'||me>1)return;const d=(keys.ArrowDown||keys.s||keys.S?1:0)-(keys.ArrowUp||keys.w||keys.W?1:0);if(d){py=Math.max(0,Math.min(320,py+d*7));act({y:py})}},16);
+const keys={};let lastK='';const kd=(...a)=>a.some(k=>keys[k]);
+onkeydown=e=>{if(document.activeElement.tagName==='INPUT')return;keys[e.key]=1;
+  if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
+  if((e.key===' '||e.key==='Enter')&&!e.repeat&&G&&G.type==='tennis'&&me<2)act({hit:1})};
+onkeyup=e=>delete keys[e.key];
+setInterval(()=>{if(!G||me>1)return;
+  if(G.type==='pong'){const d=(kd('ArrowDown','s','S')?1:0)-(kd('ArrowUp','w','W')?1:0);if(d){py=Math.max(0,Math.min(320,py+d*7));act({y:py})}}
+  else if(G.type==='tennis'){const k={l:kd('ArrowLeft','a','A'),r:kd('ArrowRight','d','D'),u:kd('ArrowUp','w','W'),d:kd('ArrowDown','s','S')},j=JSON.stringify(k);if(j!==lastK){lastK=j;act({k})}}},16);
 function drawPong(){
   const cv=$('#cv');if(!cv||!G||G.type!=='pong')return;const x=cv.getContext('2d'),s=G.s,rm=$('#rm');if(rm)rm.hidden=s.w===null;
   x.fillStyle='#0b0d12';x.fillRect(0,0,600,400);x.fillStyle='#333';for(let i=0;i<400;i+=20)x.fillRect(298,i,4,10);
@@ -290,5 +422,16 @@ function drawPong(){
   x.font='16px system-ui';x.fillText(un(players[0]||'P1'),150,385);x.fillText(players[1]?un(players[1]):'AI',450,385);
   if(s.w!==null){x.font='bold 32px system-ui';x.fillText((players[s.w]?un(players[s.w]):'AI')+' wins!',300,210)}
 }
+const drawRT=()=>G.type==='pong'?drawPong():drawTennis();
+function drawTennis(){const cv=$('#cv');if(!cv||!G||G.type!=='tennis')return;const x=cv.getContext('2d'),s=G.s,b=s.b,rm=$('#rm');if(rm)rm.hidden=s.w===null;
+  x.fillStyle='#2e7d32';x.fillRect(0,0,400,600);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(12,12,376,576);
+  x.beginPath();x.moveTo(12,150);x.lineTo(388,150);x.moveTo(12,450);x.lineTo(388,450);x.moveTo(200,150);x.lineTo(200,450);x.stroke();
+  x.fillStyle='#fff';x.fillRect(0,298,400,5);
+  for(let i=0;i<2;i++){if(s.sw[i]>0){x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(s.px[i],s.py[i],52,0,7);x.fill()}
+    x.fillStyle=COL[i];x.beginPath();x.arc(s.px[i],s.py[i],14,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}
+  x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(b.x+3,b.y+5,7,4,0,0,7);x.fill();
+  x.fillStyle='#e8ff3a';x.beginPath();x.arc(b.x,b.y,7,0,7);x.fill();
+  x.fillStyle='#fff';x.font='bold 18px system-ui';x.textAlign='left';x.fillText(un(players[1]||'AI')+': '+s.sc[1],20,38);x.fillText(un(players[0]||'P1')+': '+s.sc[0],20,585);
+  if(s.w!==null){x.font='bold 30px system-ui';x.textAlign='center';x.fillText((players[s.w]?un(players[s.w]):'AI')+' wins!',200,300)}}
 ui();
 </script></body></html>

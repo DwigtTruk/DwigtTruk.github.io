@@ -9,6 +9,7 @@
 body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 header.top{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;position:sticky;top:0;z-index:5}
 .brand{font-weight:800;font-size:1.25rem}
+.ver{background:#fff;color:#4f46e5;font-weight:800;font-size:.8rem;padding:7px 11px;border-radius:8px;opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 header button{background:rgba(255,255,255,.22);color:#fff;border:0}
 #app{max-width:920px;margin:0 auto;padding:14px}
 h1,h2{margin:.2em 0}
@@ -53,11 +54,12 @@ canvas{width:100%;max-width:600px;display:block;margin:auto;background:#0b0d12;b
 .mb{background:var(--card);border-radius:14px;padding:20px;max-width:480px;width:100%;max-height:85vh;overflow:auto}
 table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:6px;text-align:left;border-bottom:1px solid var(--bd)}
 </style></head><body>
-<header class="top"><div class="brand">🎲 Game Hub</div><button onclick="showLB()">🏆 Leaderboard</button></header>
+<header class="top"><div class="brand">🎲 Game Hub</div><div class="row"><button onclick="showLB()">🏆 Leaderboard</button><span class="ver" id="ver"></span></div></header>
 <div id="app"><div id="main"></div><div id="chat"></div></div><div id="md" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),main=$('#main');
+const VER='1.3.0';$('#ver').textContent='v'+VER;
 const COL=['#e11d48','#2563eb','#16a34a','#d97706','#9333ea','#0891b2'],C4=['#ef4444','#facc15'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const un=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
@@ -69,6 +71,7 @@ const bar=(pl,t,c)=>`<div class="st">${pl.map((p,i)=>`<span class="chip${i===t?'
 const msg=(s,me,pl)=>`<p class="st">${s.w===null?(s.t===me?'Your turn':pl[s.t]+"'s turn"):s.w<0?'Draw!':pl[s.w]+' wins! 🎉'}</p>`;
 
 /* ---------- modal, help, leaderboard (localStorage) ---------- */
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#md').hidden=true});
 function modal(h){const m=$('#md');m.innerHTML=`<div class="mb">${h}<br><button class="p" onclick="$('#md').hidden=true">Close</button></div>`;m.hidden=false;m.onclick=e=>{if(e.target===m)m.hidden=true}}
 function help(k){const g=GAMES[k];modal(`<h2>${g.icon} ${g.title}</h2><p>${g.how}</p>`)}
 let lb={};try{lb=JSON.parse(localStorage.ghub_lb||'{}')}catch(e){}
@@ -76,7 +79,7 @@ const save=()=>{try{localStorage.ghub_lb=JSON.stringify(lb)}catch(e){}};
 function merge(o){for(const n in o||{}){const a=lb[n]||(lb[n]={w:0,l:0,g:0}),b=o[n];a.w=Math.max(a.w,b.w|0);a.l=Math.max(a.l,b.l|0);a.g=Math.max(a.g,b.g|0)}save()}
 function showLB(){const r=Object.entries(lb).sort((a,b)=>b[1].w-a[1].w||a[1].l-b[1].l);
   modal(`<h2>🏆 Leaderboard</h2><p class="mu">Saved in this browser. Results from rooms you join are shared with everyone in the room, so your board grows with everyone you play.</p>`+
-  (r.length?`<table><tr><th>#</th><th>Player</th><th>Wins</th><th>Losses</th><th>Games</th></tr>${r.map(([n,v],i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${v.w}</td><td>${v.l}</td><td>${v.g}</td></tr>`).join('')}</table>`:'<p>No games recorded yet.</p>'))}
+  (r.length?`<table><tr><th>#</th><th>Player</th><th>Wins</th><th>Losses</th><th>Games</th><th>Win%</th></tr>${r.map(([n,v],i)=>`<tr><td>${i+1}</td><td>${n===name?'<b>'+n+'</b> (you)':n}</td><td>${v.w}</td><td>${v.l}</td><td>${v.g}</td><td>${Math.round(v.w/Math.max(v.g,1)*100)}%</td></tr>`).join('')}</table>`:'<p>No games recorded yet.</p>')+(r.length?'<button onclick="if(confirm(\'Clear your leaderboard?\')){lb={};save();showLB()}">Clear</button> ':''))}
 function chk(){if(!G||G.rec)return;const w=G.s.w,g=GAMES[G.type];if(w===null||w===undefined||players.length<(g.rk||g.min))return;
   G.rec=1;players.forEach((p,i)=>{if(i>=(g.seats||99))return;const e=lb[p]||(lb[p]={w:0,l:0,g:0});e.g++;if(w===i)e.w++;else if(w>=0)e.l++});save()}
 
@@ -98,10 +101,10 @@ function create(){
   peer.on('open',()=>{host=true;me=0;players=[name];ui()});
   peer.on('connection',c=>{
     c.on('data',m=>{
-      if(m.t==='hello'){let n=esc(m.name).slice(0,14);if(players.includes(n))n+='#'+players.length;c.pi=players.length;players.push(n);conns.push(c);merge(m.lb);c.send({t:'you',i:c.pi});bc()}
+      if(m.t==='hello'){if(players.length>=6)return rej(c,'Room is full (6 players max).');if(G&&G.s.w===null&&G.type!=='pong')return rej(c,'A game is in progress. Try again when it ends.');let n=esc(m.name).slice(0,14);if(players.includes(n))n+='#'+players.length;c.pi=players.length;players.push(n);conns.push(c);merge(m.lb);c.send({t:'you',i:c.pi});bc()}
       else if(m.t==='act')apply(m.a,c.pi);
-      else if(m.t==='chat')hostChat(c.pi,m.x)});
-    c.on('close',()=>{conns=conns.filter(x=>x!==c);if(c.pi!=null){players[c.pi]+=' (left)';bc()}});
+      else if(m.t==='chat'&&c.pi!=null)hostChat(c.pi,m.x)});
+    c.on('close',()=>{if(!c.kicked)drop(c)});
   });
   peer.on('error',e=>{if(e.type==='unavailable-id')create();else perr(e)});
 }
@@ -116,11 +119,18 @@ function join(){
       if(m.t==='you')me=m.i;
       else if(m.t==='room'){players=m.players;G=m.g;merge(m.lb);ui()}
       else if(m.t==='chat')addChat(m.i,m.x);
+      else if(m.t==='reject'){alert(m.why);location.reload()}
       else if(m.t==='p'&&G){G.s=m.s;drawPong()}});
     hc.on('close',()=>{alert('Disconnected from host');location.reload()});
   });
   peer.on('error',perr);
 }
+function rej(c,why){c.send({t:'reject',why});c.kicked=1;setTimeout(()=>c.close(),300)}
+function drop(c){conns=conns.filter(x=>x!==c);if(c.pi==null)return;
+  if(G)players[c.pi]+=' (left)';
+  else{const i=c.pi;players.splice(i,1);conns.forEach(x=>{if(x.pi>i){x.pi--;x.send({t:'you',i:x.pi})}})}bc()}
+function kick(i){const c=conns.find(x=>x.pi===i);if(!c||G)return;c.send({t:'reject',why:'You were removed from the room by the host.'});c.kicked=1;setTimeout(()=>c.close(),300);drop(c)}
+function copyLink(){const u=location.href.split('?')[0].split('#')[0]+'?room='+code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>alert('Invite link copied!'),()=>prompt('Copy this link:',u))}
 function start(t){
   const g=GAMES[t];if(players.length<g.min)return alert(g.title+' needs at least '+g.min+' players');
   if(players.length>g.max)return alert(g.title+' allows at most '+g.max+' players');
@@ -137,18 +147,18 @@ function home(){
   main.innerHTML=`<div class="card"><h1>Play with friends, instantly</h1><p class="mu">8 multiplayer games in your browser. No accounts, no servers – just share a room code.</p></div>
   <div class="card"><b>Your name</b><br><br><input id="nm" placeholder="Name" maxlength="14" value="${sv}"></div>
   <div class="row"><div class="card" style="flex:1"><b>Host a room</b><br><br><button class="p" onclick="create()">Create room</button></div>
-  <div class="card" style="flex:1"><b>Join a room</b><br><br><div class="row"><input id="cd" placeholder="CODE" maxlength="4" size="6" style="text-transform:uppercase"><button class="p" onclick="join()">Join</button></div></div></div>
+  <div class="card" style="flex:1"><b>Join a room</b><br><br><div class="row"><input id="cd" placeholder="CODE" maxlength="4" size="6" value="${esc((new URLSearchParams(location.search).get('room')||'').toUpperCase().slice(0,4))}" style="text-transform:uppercase"><button class="p" onclick="join()">Join</button></div></div></div>
   <div class="card"><b>Games</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><button onclick="help('${k}')">📖 How to play</button></div>`).join('')}</div></div>`;
 }
 function room(){
-  main.innerHTML=`<div class="card"><div class="mu">Room code – share it with friends</div><div class="code">${code}</div>
-  <div>${players.map((p,i)=>`<span class="chip">${dot(i)}${p}${i==me?' (you)':''}${i==0?' ★':''}</span>`).join('')}</div></div>
+  main.innerHTML=`<div class="card"><div class="mu">Room code – share it with friends</div><div class="code">${code}</div><button onclick="copyLink()">🔗 Copy invite link</button>
+  <div>${players.map((p,i)=>`<span class="chip">${dot(i)}${p}${i==me?' (you)':''}${i==0?' ★':''}${host&&i>0?` <button style="padding:0 7px;border-radius:99px" title="Kick player" onclick="kick(${i})">✕</button>`:''}</span>`).join('')}</div></div>
   <div class="card"><b>${host?'Pick a game to start':'Waiting for the host to pick a game…'}</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><span class="mu">${g.min==g.max?g.min:g.min+'–'+g.max} players</span><div class="row"><button class="p" ${host?'':'disabled'} onclick="start('${k}')">Play</button><button onclick="help('${k}')">📖</button></div></div>`).join('')}</div></div>`;
 }
 function game(){
-  const g=GAMES[G.type];
+  const g=GAMES[G.type];document.title=(G.s.w===null&&G.s.t===me?'● Your turn – ':'')+'Game Hub';
   if(G.type==='pong'){if(!$('#cv'))buildPong();return drawPong()}
-  main.innerHTML=`<div class="gh"><h2>${g.icon} ${g.title}</h2><div class="row"><button onclick="help('${G.type}')">📖 How to play</button>${host?'<button onclick="back()">← Lobby</button>':''}</div></div><div class="card">${g.render(G.s,me,players)}</div>`;
+  main.innerHTML=`<div class="gh"><h2>${g.icon} ${g.title}</h2><div class="row"><button onclick="help('${G.type}')">📖 How to play</button>${host&&G.s.w!==null?'<button class="p" onclick="start(G.type)">🔁 Rematch</button>':''}${host?'<button onclick="back()">← Lobby</button>':''}</div></div><div class="card">${g.render(G.s,me,players)}</div>`;
 }
 
 /* ---------- helpers for board games ---------- */
@@ -262,7 +272,7 @@ function pongStep(s,n){
   if(s.bx<0||s.bx>600){const w=s.bx<0?1:0;s.sc[w]++;if(s.sc[w]>=7)s.w=w;Object.assign(s,{bx:300,by:200,vx:w?-4:4,vy:Math.random()*4-2})}
 }
 function buildPong(){
-  main.innerHTML=`<div class="gh"><h2>🏓 Pong</h2><div class="row"><button onclick="help('pong')">📖 How to play</button>${host?'<button onclick="back()">← Lobby</button>':''}</div></div>
+  main.innerHTML=`<div class="gh"><h2>🏓 Pong</h2><div class="row"><button onclick="help('pong')">📖 How to play</button>${host?'<button class="p" id="rm" hidden onclick="start(\'pong\')">🔁 Rematch</button>':''}${host?'<button onclick="back()">← Lobby</button>':''}</div></div>
   <div class="card"><canvas id="cv" width="600" height="400"></canvas>
   <p class="mu" style="text-align:center">${me<2?'You are the '+(me?'RIGHT':'LEFT')+' paddle':'Spectating'}${players.length<2?' · Solo mode vs. AI (a friend can still join)':''}</p></div>`;
   const cv=$('#cv'),mv=e=>{if(me>1)return;const r=cv.getBoundingClientRect();py=Math.max(0,Math.min(320,(e.clientY-r.top)*400/r.height-40));act({y:py})};
@@ -272,7 +282,7 @@ const keys={};
 onkeydown=e=>{if(document.activeElement.tagName==='INPUT')return;keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()};onkeyup=e=>delete keys[e.key];
 setInterval(()=>{if(!G||G.type!=='pong'||me>1)return;const d=(keys.ArrowDown||keys.s||keys.S?1:0)-(keys.ArrowUp||keys.w||keys.W?1:0);if(d){py=Math.max(0,Math.min(320,py+d*7));act({y:py})}},16);
 function drawPong(){
-  const cv=$('#cv');if(!cv||!G||G.type!=='pong')return;const x=cv.getContext('2d'),s=G.s;
+  const cv=$('#cv');if(!cv||!G||G.type!=='pong')return;const x=cv.getContext('2d'),s=G.s,rm=$('#rm');if(rm)rm.hidden=s.w===null;
   x.fillStyle='#0b0d12';x.fillRect(0,0,600,400);x.fillStyle='#333';for(let i=0;i<400;i+=20)x.fillRect(298,i,4,10);
   x.fillStyle=COL[0];x.fillRect(10,s.p[0],10,80);x.fillStyle=COL[1];x.fillRect(580,s.p[1],10,80);
   x.fillStyle='#fff';x.beginPath();x.arc(s.bx,s.by,8,0,7);x.fill();

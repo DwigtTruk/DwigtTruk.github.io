@@ -64,12 +64,13 @@ table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:6px;text-al
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),main=$('#main');
-const VER='1.4.0';$('#ver').textContent='v'+VER;
+const VER='1.4.1';$('#ver').textContent='v'+VER;
 const COL=['#e11d48','#2563eb','#16a34a','#d97706','#9333ea','#0891b2'],C4=['#ef4444','#facc15'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const un=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
-function pc(){const c={config:ICE};let h='';try{h=localStorage.ghub_srv||''}catch(e){}if(h){const[ho,po]=h.split(':'),pt=+po||443;Object.assign(c,{host:ho,port:pt,path:'/',secure:pt===443})}return c}
+const DEF='peerjs-bvrt.onrender.com';
+function pc(){const c={config:ICE};let h='';try{h=localStorage.ghub_srv||''}catch(e){}h=h||DEF;if(h){const[ho,po]=h.split(':'),pt=+po||443;Object.assign(c,{host:ho,port:pt,path:'/',secure:pt===443})}return c}
 const RETRY=['network','server-error','socket-error','socket-closed'];let tries=0;
 const status=t=>{const e=$('#stat');if(e)e.textContent=t};
 function saveSrv(){try{localStorage.ghub_srv=$('#srv').value.trim()}catch(e){}alert('Saved. Everyone in the room must use the same server.')}
@@ -116,7 +117,7 @@ function create(){
       else if(m.t==='chat'&&c.pi!=null)hostChat(c.pi,m.x)});
     c.on('close',()=>{if(!c.kicked)drop(c)});
   });
-  peer.on('error',e=>{if(e.type==='unavailable-id')create();else if(RETRY.includes(e.type)&&tries<3){tries++;status(`Server busy – retrying (${tries}/3)…`);setTimeout(create,2000)}else{tries=0;status('');perr(e)}});
+  peer.on('error',e=>{if(e.type==='unavailable-id')create();else if(RETRY.includes(e.type)&&tries<12){tries++;status(`Server busy – retrying (${tries}/12) – the server may be waking up…`);setTimeout(create,5000)}else{tries=0;status('');perr(e)}});
 }
 function join(){
   nm();status('Connecting…');code=($('#cd').value||'').trim().toUpperCase();if(code.length!==4)return alert('Enter the 4-letter room code');
@@ -133,7 +134,7 @@ function join(){
       else if(m.t==='p'&&G){G.s=m.s;drawRT()}});
     hc.on('close',()=>{alert('Disconnected from host');location.reload()});
   });
-  peer.on('error',e=>{if(RETRY.includes(e.type)&&tries<3){tries++;status(`Server busy – retrying (${tries}/3)…`);setTimeout(join,2000)}else{tries=0;status('');perr(e)}});
+  peer.on('error',e=>{if(RETRY.includes(e.type)&&tries<12){tries++;status(`Server busy – retrying (${tries}/12) – the server may be waking up…`);setTimeout(join,5000)}else{tries=0;status('');perr(e)}});
 }
 function rej(c,why){c.send({t:'reject',why});c.kicked=1;setTimeout(()=>c.close(),300)}
 function drop(c){conns=conns.filter(x=>x!==c);if(c.pi==null)return;
@@ -158,7 +159,7 @@ function home(){
   <div class="card"><b>Your name</b><br><br><input id="nm" placeholder="Name" maxlength="14" value="${sv}"></div>
   <div class="row"><div class="card" style="flex:1"><b>Host a room</b><br><br><button class="p" onclick="create()">Create room</button></div>
   <div class="card" style="flex:1"><b>Join a room</b><br><br><div class="row"><input id="cd" placeholder="CODE" maxlength="4" size="6" value="${esc((new URLSearchParams(location.search).get('room')||'').toUpperCase().slice(0,4))}" style="text-transform:uppercase"><button class="p" onclick="join()">Join</button></div></div></div>
-  <div id="stat" class="mu"></div><details class="card"><summary>⚙️ Advanced: custom PeerJS server</summary><p class="mu">If the free public server is down, run your own PeerJS server (npm package <code>peer</code>) on any host and enter it here as host or host:port. Everyone must use the same one. Leave blank for the default.</p><div class="row"><input id="srv" placeholder="my-server.example.com:443" value="${sv2}"><button onclick="saveSrv()">Save</button></div></details><div class="card"><b>Games</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><button onclick="help('${k}')">📖 How to play</button></div>`).join('')}</div></div>`;
+  <div id="stat" class="mu"></div><details class="card"><summary>⚙️ Advanced: custom PeerJS server</summary><p class="mu">If the free public server is down, run your own PeerJS server (npm package <code>peer</code>) on any host and enter it here as host or host:port. Everyone must use the same one. Leave blank for the default.</p><div class="row"><input id="srv" placeholder="peerjs-bvrt.onrender.com (default)" value="${sv2}"><button onclick="saveSrv()">Save</button></div></details><div class="card"><b>Games</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><button onclick="help('${k}')">📖 How to play</button></div>`).join('')}</div></div>`;
 }
 function room(){
   main.innerHTML=`<div class="card"><div class="mu">Room code – share it with friends</div><div class="code">${code}</div><button onclick="copyLink()">🔗 Copy invite link</button>

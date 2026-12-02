@@ -3,46 +3,94 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Game Hub</title>
 <style>
-:root{--bg:#f4f5f7;--fg:#1c1e21;--card:#fff;--ac:#4f46e5;--bd:#d9dce1;--mu:#6b7280}
-@media(prefers-color-scheme:dark){:root{--bg:#16181d;--fg:#eceef2;--card:#22252c;--bd:#383c45;--mu:#9aa1ad}}
+:root{--bg:#eef0f6;--fg:#1b1f2a;--card:#fff;--ac:#6366f1;--ac2:#8b5cf6;--bd:#dfe2ea;--mu:#6b7280}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1117;--fg:#eceef4;--card:#1a1d26;--bd:#2b2f3b;--mu:#98a0b0}}
 *{box-sizing:border-box}
 body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-#app{max-width:900px;margin:0 auto;padding:16px}
-h1{font-size:1.6rem;margin:.3em 0}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:12px 0}
-button,input{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
-button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;font-size:1.25rem}
+header button{background:rgba(255,255,255,.22);color:#fff;border:0}
+#app{max-width:920px;margin:0 auto;padding:14px}
+h1,h2{margin:.2em 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+button,input{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+button{cursor:pointer;transition:.15s}button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08)}
+button.p{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0}
 button:disabled{opacity:.4;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.code{font-size:2rem;letter-spacing:.2em;font-weight:700;color:var(--ac)}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.code{font-size:2.2rem;letter-spacing:.25em;font-weight:800;color:var(--ac)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;border:1px solid rgba(0,0,0,.35)}
 .mu{color:var(--mu);font-size:.9rem}
+.chip{display:inline-block;padding:4px 12px;margin:3px;border-radius:99px;background:var(--bg);border:2px solid transparent}
+.chip.on{border-color:var(--ac);font-weight:700}
+.st{text-align:center;font-weight:700;margin:8px 0}
+.gh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;margin-top:10px}
+.tile{border:1px solid var(--bd);border-radius:12px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.tile .ic{font-size:2.2rem}
 .ttt{display:grid;grid-template-columns:repeat(3,90px);gap:6px;justify-content:center}
 .ttt button{height:90px;font-size:2.4rem}
-.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:420px;margin:auto;background:#2563eb;padding:8px;border-radius:10px}
-.c4 div{aspect-ratio:1;border-radius:50%;background:var(--bg);cursor:pointer}
+.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:440px;margin:auto;background:#1d4ed8;padding:10px;border-radius:12px}
+.c4 div{aspect-ratio:1;border-radius:50%;background:#dbeafe;cursor:pointer;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.rv{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#14532d;padding:4px;max-width:440px;margin:auto;border-radius:8px}
+.rv div{aspect-ratio:1;background:#16a34a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rv i{width:80%;height:80%;border-radius:50%}.rv b{width:20%;height:20%;border-radius:50%;background:rgba(0,0,0,.3)}
+.gm{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#92400e;padding:2px;max-width:480px;margin:auto}
+.gm div{aspect-ratio:1;background:#fbbf24;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.gm i{width:84%;height:84%;border-radius:50%;border:1px solid #000}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:380px;margin:auto}
+.mem button{aspect-ratio:1;font-size:2rem;padding:0;border-width:3px}
+.big{font-size:2.2rem}
 canvas{width:100%;max-width:600px;display:block;margin:auto;background:#0b0d12;border-radius:10px;touch-action:none}
 .mono{display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:2px;aspect-ratio:1;font-size:clamp(6px,1.4vw,11px)}
 .mc{background:var(--card);border:1px solid var(--bd);padding:2px;overflow:hidden;line-height:1.15;border-bottom-width:5px}
 .mid{grid-area:2/2/11/11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:clamp(11px,2vw,16px)}
 .tk{display:inline-block;width:9px;height:9px;border-radius:50%;margin:1px;border:1px solid #000}
 .log{max-height:90px;overflow:auto;font-size:.8rem;color:var(--mu)}
-</style></head><body><div id="app"></div>
+.cl{height:130px;overflow:auto;background:var(--bg);border-radius:8px;padding:8px;margin:8px 0;font-size:.9rem}
+#md{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+#md[hidden]{display:none}
+.mb{background:var(--card);border-radius:14px;padding:20px;max-width:480px;width:100%;max-height:85vh;overflow:auto}
+table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:6px;text-align:left;border-bottom:1px solid var(--bd)}
+</style></head><body>
+<header class="top"><div class="brand">🎲 Game Hub</div><button onclick="showLB()">🏆 Leaderboard</button></header>
+<div id="app"><div id="main"></div><div id="chat"></div></div><div id="md" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const $=s=>document.querySelector(s),app=$('#app');
-const COL=['#e11d48','#2563eb','#16a34a','#d97706','#9333ea','#0891b2'];
+const $=s=>document.querySelector(s),main=$('#main');
+const COL=['#e11d48','#2563eb','#16a34a','#d97706','#9333ea','#0891b2'],C4=['#ef4444','#facc15'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const un=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
 const PCFG={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
-function perr(e){const m={network:"Can't reach the PeerJS matchmaking server (0.peerjs.com). Check this device's internet, turn off ad-blockers/VPN/firewall, or try another network or browser.",'peer-unavailable':'Room not found. Check the code, and make sure the host still has the tab open.','server-error':'The PeerJS server is busy. Try again in a moment.','browser-incompatible':'This browser does not support WebRTC.'};alert(m[e.type]||'Error: '+e.type)}
-let peer,conns=[],hc,host=false,me=0,players=[],G=null,code='',name='',loop=null;
-const dot=i=>`<span class="dot" style="background:${COL[i%6]}"></span>`;
+function perr(e){const m={network:"Can't reach the PeerJS matchmaking server (0.peerjs.com). Check internet, turn off ad-blockers/VPN, or try another network.",'peer-unavailable':'Room not found. Check the code and that the host still has the tab open.','server-error':'The PeerJS server is busy. Try again shortly.','browser-incompatible':'This browser does not support WebRTC.'};alert(m[e.type]||'Error: '+e.type)}
+let peer,conns=[],hc,host=false,me=0,players=[],G=null,code='',name='',loop=null,chat=[],py=160;
+const dot=(i,c=COL)=>`<span class="dot" style="background:${c[i%c.length]}"></span>`;
+const bar=(pl,t,c)=>`<div class="st">${pl.map((p,i)=>`<span class="chip${i===t?' on':''}">${dot(i,c)}${p}</span>`).join('')}</div>`;
+const msg=(s,me,pl)=>`<p class="st">${s.w===null?(s.t===me?'Your turn':pl[s.t]+"'s turn"):s.w<0?'Draw!':pl[s.w]+' wins! 🎉'}</p>`;
 
-/* ---------- networking (host-authoritative, WebRTC via PeerJS) ---------- */
-function bc(){const m={t:'room',players,g:G};conns.forEach(c=>c.open&&c.send(m));ui()}
+/* ---------- modal, help, leaderboard (localStorage) ---------- */
+function modal(h){const m=$('#md');m.innerHTML=`<div class="mb">${h}<br><button class="p" onclick="$('#md').hidden=true">Close</button></div>`;m.hidden=false;m.onclick=e=>{if(e.target===m)m.hidden=true}}
+function help(k){const g=GAMES[k];modal(`<h2>${g.icon} ${g.title}</h2><p>${g.how}</p>`)}
+let lb={};try{lb=JSON.parse(localStorage.ghub_lb||'{}')}catch(e){}
+const save=()=>{try{localStorage.ghub_lb=JSON.stringify(lb)}catch(e){}};
+function merge(o){for(const n in o||{}){const a=lb[n]||(lb[n]={w:0,l:0,g:0}),b=o[n];a.w=Math.max(a.w,b.w|0);a.l=Math.max(a.l,b.l|0);a.g=Math.max(a.g,b.g|0)}save()}
+function showLB(){const r=Object.entries(lb).sort((a,b)=>b[1].w-a[1].w||a[1].l-b[1].l);
+  modal(`<h2>🏆 Leaderboard</h2><p class="mu">Saved in this browser. Results from rooms you join are shared with everyone in the room, so your board grows with everyone you play.</p>`+
+  (r.length?`<table><tr><th>#</th><th>Player</th><th>Wins</th><th>Losses</th><th>Games</th></tr>${r.map(([n,v],i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${v.w}</td><td>${v.l}</td><td>${v.g}</td></tr>`).join('')}</table>`:'<p>No games recorded yet.</p>'))}
+function chk(){if(!G||G.rec)return;const w=G.s.w,g=GAMES[G.type];if(w===null||w===undefined||players.length<(g.rk||g.min))return;
+  G.rec=1;players.forEach((p,i)=>{if(i>=(g.seats||99))return;const e=lb[p]||(lb[p]={w:0,l:0,g:0});e.g++;if(w===i)e.w++;else if(w>=0)e.l++});save()}
+
+/* ---------- chat ---------- */
+function chatInit(){const c=$('#chat');if(c.firstChild)return;c.innerHTML=`<div class="card"><b>💬 Chat</b><div id="cl" class="cl"></div><div class="row"><input id="ci" placeholder="Message everyone in the room…" maxlength="200" style="flex:1" onkeydown="if(event.key==='Enter')sendChat()"><button class="p" onclick="sendChat()">Send</button></div></div>`}
+function sendChat(){const i=$('#ci'),x=i.value.trim();if(!x)return;i.value='';host?hostChat(0,x):hc.send({t:'chat',x})}
+function hostChat(i,x){x=String(x).slice(0,200);addChat(i,x);conns.forEach(c=>c.open&&c.send({t:'chat',i,x}))}
+function addChat(i,x){const l=$('#cl');if(!l)return;const d=document.createElement('div');d.innerHTML=`<b style="color:${COL[i%6]}">${players[i]||'?'}</b>: `;d.append(x);l.append(d);l.scrollTop=l.scrollHeight}
+
+/* ---------- networking (host-authoritative WebRTC via PeerJS) ---------- */
+function bc(){chk();const m={t:'room',players,g:G,lb};conns.forEach(c=>c.open&&c.send(m));ui()}
 function act(a){host?apply(a,0):hc.send({t:'act',a})}
 function apply(a,p){if(!G)return;GAMES[G.type].act(G.s,a,p,players.length);if(G.type!=='pong')bc()}
-function nm(){name=esc(($('#nm')||{}).value||'').trim().slice(0,14)||'Player'}
+function nm(){name=esc(($('#nm')||{}).value||'').trim().slice(0,14)||'Player';try{localStorage.ghub_name=name}catch(e){}}
 function create(){
   nm();code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
   if(peer)peer.destroy();
@@ -50,8 +98,9 @@ function create(){
   peer.on('open',()=>{host=true;me=0;players=[name];ui()});
   peer.on('connection',c=>{
     c.on('data',m=>{
-      if(m.t==='hello'){c.pi=players.length;players.push(esc(m.name).slice(0,14));conns.push(c);c.send({t:'you',i:c.pi});bc()}
-      else if(m.t==='act')apply(m.a,c.pi)});
+      if(m.t==='hello'){let n=esc(m.name).slice(0,14);if(players.includes(n))n+='#'+players.length;c.pi=players.length;players.push(n);conns.push(c);merge(m.lb);c.send({t:'you',i:c.pi});bc()}
+      else if(m.t==='act')apply(m.a,c.pi);
+      else if(m.t==='chat')hostChat(c.pi,m.x)});
     c.on('close',()=>{conns=conns.filter(x=>x!==c);if(c.pi!=null){players[c.pi]+=' (left)';bc()}});
   });
   peer.on('error',e=>{if(e.type==='unavailable-id')create();else perr(e)});
@@ -62,80 +111,82 @@ function join(){
   peer=new Peer(undefined,PCFG);
   peer.on('open',()=>{
     hc=peer.connect('ghub'+code,{reliable:true});
-    hc.on('open',()=>hc.send({t:'hello',name}));
+    hc.on('open',()=>hc.send({t:'hello',name,lb}));
     hc.on('data',m=>{
       if(m.t==='you')me=m.i;
-      else if(m.t==='room'){const was=G&&G.type;players=m.players;G=m.g;ui()}
+      else if(m.t==='room'){players=m.players;G=m.g;merge(m.lb);ui()}
+      else if(m.t==='chat')addChat(m.i,m.x);
       else if(m.t==='p'&&G){G.s=m.s;drawPong()}});
     hc.on('close',()=>{alert('Disconnected from host');location.reload()});
   });
-  peer.on('error',e=>perr(e));
+  peer.on('error',perr);
 }
 function start(t){
   const g=GAMES[t];if(players.length<g.min)return alert(g.title+' needs at least '+g.min+' players');
   if(players.length>g.max)return alert(g.title+' allows at most '+g.max+' players');
-  G={type:t,s:g.init(players.length)};
-  clearInterval(loop);
-  if(t==='pong')loop=setInterval(()=>{pongStep(G.s,players.length);conns.forEach(c=>c.open&&c.send({t:'p',s:G.s}));drawPong()},1000/60);
+  G={type:t,s:g.init(players.length)};clearInterval(loop);
+  if(t==='pong')loop=setInterval(()=>{pongStep(G.s,players.length);if(G.s.w!==null&&!G.rec)bc();conns.forEach(c=>c.open&&c.send({t:'p',s:G.s}));drawPong()},1000/60);
   bc();
 }
 function back(){clearInterval(loop);G=null;bc()}
 
-/* ---------- UI ---------- */
-function ui(){if(!peer)return home();if(!G)return room();game()}
+/* ---------- views ---------- */
+function ui(){if(!peer)return home();chatInit();if(!G)return room();game()}
 function home(){
-  app.innerHTML=`<h1>🎲 Game Hub</h1><p class="mu">Free multiplayer games in your browser. No accounts, no servers.</p>
-  <div class="card"><p><b>Your name</b></p><input id="nm" placeholder="Name" maxlength="14" value="${name}"></div>
-  <div class="card"><p><b>Host a room</b></p><button class="p" onclick="create()">Create room</button></div>
-  <div class="card"><p><b>Join a room</b></p><div class="row"><input id="cd" placeholder="CODE" maxlength="4" size="6" style="text-transform:uppercase"><button class="p" onclick="join()">Join</button></div></div>
-  <p class="mu">Games: Monopoly (lite), Pong, Connect 4, Tic-Tac-Toe</p>`;
+  let sv='';try{sv=localStorage.ghub_name||''}catch(e){}
+  main.innerHTML=`<div class="card"><h1>Play with friends, instantly</h1><p class="mu">8 multiplayer games in your browser. No accounts, no servers – just share a room code.</p></div>
+  <div class="card"><b>Your name</b><br><br><input id="nm" placeholder="Name" maxlength="14" value="${sv}"></div>
+  <div class="row"><div class="card" style="flex:1"><b>Host a room</b><br><br><button class="p" onclick="create()">Create room</button></div>
+  <div class="card" style="flex:1"><b>Join a room</b><br><br><div class="row"><input id="cd" placeholder="CODE" maxlength="4" size="6" style="text-transform:uppercase"><button class="p" onclick="join()">Join</button></div></div></div>
+  <div class="card"><b>Games</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><button onclick="help('${k}')">📖 How to play</button></div>`).join('')}</div></div>`;
 }
 function room(){
-  app.innerHTML=`<h1>🎲 Game Hub</h1><div class="card"><div class="mu">Room code – share it with friends</div><div class="code">${code}</div></div>
-  <div class="card"><b>Players (${players.length})</b>${players.map((p,i)=>`<div>${dot(i)}${p}${i==me?' (you)':''}${i==0?' ★ host':''}</div>`).join('')}</div>
-  <div class="card"><b>${host?'Pick a game':'Waiting for the host to pick a game…'}</b>
-  ${host?`<div class="row" style="margin-top:8px">${Object.entries(GAMES).map(([k,g])=>`<button class="p" onclick="start('${k}')">${g.title}<br><small>${g.min==g.max?g.min:g.min+'-'+g.max} players</small></button>`).join('')}</div>`:''}</div>`;
+  main.innerHTML=`<div class="card"><div class="mu">Room code – share it with friends</div><div class="code">${code}</div>
+  <div>${players.map((p,i)=>`<span class="chip">${dot(i)}${p}${i==me?' (you)':''}${i==0?' ★':''}</span>`).join('')}</div></div>
+  <div class="card"><b>${host?'Pick a game to start':'Waiting for the host to pick a game…'}</b><div class="tiles">${Object.entries(GAMES).map(([k,g])=>`<div class="tile"><div class="ic">${g.icon}</div><b>${g.title}</b><span class="mu">${g.min==g.max?g.min:g.min+'–'+g.max} players</span><div class="row"><button class="p" ${host?'':'disabled'} onclick="start('${k}')">Play</button><button onclick="help('${k}')">📖</button></div></div>`).join('')}</div></div>`;
 }
 function game(){
   const g=GAMES[G.type];
   if(G.type==='pong'){if(!$('#cv'))buildPong();return drawPong()}
-  app.innerHTML=`<div class="row" style="justify-content:space-between"><h1>${g.title}</h1>${host?'<button onclick="back()">← Lobby</button>':''}</div>
-  <div class="card">${g.render(G.s,me,players)}</div>`;
+  main.innerHTML=`<div class="gh"><h2>${g.icon} ${g.title}</h2><div class="row"><button onclick="help('${G.type}')">📖 How to play</button>${host?'<button onclick="back()">← Lobby</button>':''}</div></div><div class="card">${g.render(G.s,me,players)}</div>`;
 }
 
-/* ---------- Tic-Tac-Toe ---------- */
+/* ---------- helpers for board games ---------- */
 const LN=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+function flips(b,i,p){if(b[i]>=0)return[];const r=i>>3,c=i&7,out=[];
+  for(const[dr,dc]of DIRS){let R=r+dr,C=c+dc,t=[];while(R>=0&&R<8&&C>=0&&C<8&&b[R*8+C]===1-p){t.push(R*8+C);R+=dr;C+=dc}
+    if(t.length&&R>=0&&R<8&&C>=0&&C<8&&b[R*8+C]===p)out.push(...t)}return out}
+const moves=(b,p)=>b.map((_,i)=>i).filter(i=>flips(b,i,p).length);
+const EM=['🐶','🐱','🦊','🐸','🐵','🦁','🐼','🐙'],RP=['✊','✋','✌️'];
+
 const GAMES={
-ttt:{title:'Tic-Tac-Toe',min:2,max:2,
+ttt:{title:'Tic-Tac-Toe',icon:'❌',min:2,max:2,
+ how:'Take turns placing X and O on a 3×3 grid. The first player to get three in a row (across, down or diagonally) wins. If the grid fills up with no line, it is a draw. Click a square on your turn.',
  init:()=>({b:Array(9).fill(''),t:0,w:null}),
  act(s,a,p){if(s.w!==null||p!==s.t||s.b[a.i])return;s.b[a.i]='XO'[p];
   if(LN.some(l=>l.every(i=>s.b[i]==='XO'[p])))s.w=p;else if(s.b.every(x=>x))s.w=-1;else s.t=1-p},
- render(s,me,pl){const st=s.w===null?(s.t==me?'Your turn':esc(pl[s.t])+"'s turn"):s.w<0?'Draw!':esc(pl[s.w])+' wins!';
-  return `<p style="text-align:center"><b>${st}</b><br><span class="mu">${dot(0)}X ${pl[0]} &nbsp; ${dot(1)}O ${pl[1]}</span></p>
-  <div class="ttt">${s.b.map((c,i)=>`<button onclick="act({i:${i}})">${c}</button>`).join('')}</div>`}},
+ render:(s,me,pl)=>bar(pl.map((p,i)=>'XO'[i]+' '+p),s.w===null?s.t:-1)+msg(s,me,pl)+`<div class="ttt">${s.b.map((c,i)=>`<button onclick="act({i:${i}})">${c}</button>`).join('')}</div>`},
 
-/* ---------- Connect 4 ---------- */
-c4:{title:'Connect 4',min:2,max:2,
+c4:{title:'Connect 4',icon:'🔴',min:2,max:2,
+ how:'Players take turns dropping a disc (Red goes first, then Yellow) into one of the 7 columns. The disc falls to the lowest free spot. Connect four of your colour in a row – horizontally, vertically or diagonally – to win. Click a column on your turn.',
  init:()=>({b:Array(42).fill(-1),t:0,w:null}),
  act(s,a,p){if(s.w!==null||p!==s.t)return;let r=5;while(r>=0&&s.b[r*7+a.c]>=0)r--;if(r<0)return;s.b[r*7+a.c]=p;
   const at=(R,C)=>R>=0&&R<6&&C>=0&&C<7&&s.b[R*7+C]===p;
-  for(let R=0;R<6;R++)for(let C=0;C<7;C++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]])
-   if([0,1,2,3].every(k=>at(R+dr*k,C+dc*k)))s.w=p;
+  for(let R=0;R<6;R++)for(let C=0;C<7;C++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]])if([0,1,2,3].every(k=>at(R+dr*k,C+dc*k)))s.w=p;
   if(s.w===null){if(s.b.every(x=>x>=0))s.w=-1;else s.t=1-p}},
- render(s,me,pl){const st=s.w===null?(s.t==me?'Your turn':esc(pl[s.t])+"'s turn"):s.w<0?'Draw!':esc(pl[s.w])+' wins!';
-  return `<p style="text-align:center"><b>${st}</b><br><span class="mu">${dot(0)}${pl[0]} &nbsp; ${dot(1)}${pl[1]}</span></p>
-  <div class="c4">${s.b.map((v,i)=>`<div onclick="act({c:${i%7}})" style="${v>=0?'background:'+COL[v]:''}"></div>`).join('')}</div>`}},
+ render:(s,me,pl)=>bar(pl,s.w===null?s.t:-1,C4)+msg(s,me,pl)+`<div class="c4">${s.b.map((v,i)=>`<div onclick="act({c:${i%7}})" style="${v>=0?'background:'+C4[v]:''}"></div>`).join('')}</div>`},
 
-/* ---------- Pong ---------- */
-pong:{title:'Pong',min:1,max:6,
+pong:{title:'Pong',icon:'🏓',min:1,max:6,seats:2,rk:2,
+ how:'Move your paddle up and down to bounce the ball back. If the ball passes your paddle, your opponent scores. First to 7 points wins. Controls: move your mouse or finger over the court, or use W/S or the ↑/↓ keys. The host is the left paddle and the second player is the right. If you are alone, you play an AI; extra players spectate.',
  init:()=>({bx:300,by:200,vx:4,vy:2,p:[160,160],sc:[0,0],w:null}),
  act(s,a,p){if(p<2)s.p[p]=Math.max(0,Math.min(320,a.y))}},
 
-/* ---------- Monopoly (lite) ---------- */
-mono:{title:'Monopoly (lite)',min:2,max:6,
- init(n){return{pos:Array(n).fill(0),cash:Array(n).fill(1500),own:{},t:0,d:[1,1],ph:'roll',out:Array(n).fill(false),log:['Game started!'],w:null}},
+mono:{title:'Monopoly (lite)',icon:'🎩',min:2,max:6,
+ how:'Roll the dice on your turn and move around the 40-square board. Land on an unowned property to buy it (or pass). Land on someone else\'s property and you pay them 10% of its price as rent. Passing GO pays $200, taxes cost $100, Chance and Community squares give or take a random amount, and Go To Jail sends you to Jail. Doubles let you roll again. Run out of money and you are bankrupt – the last player standing wins. Houses, trading and mortgages are not included.',
+ init(n){return{pos:Array(n).fill(0),cash:Array(n).fill(1500),own:{},t:0,d:[1,2],ph:'roll',out:Array(n).fill(false),log:['Game started!'],w:null}},
  act(s,a,p,n){
-  if(s.w!==null||p!==s.t)return;const sq=BD[s.pos[p]],L=m=>{s.log.unshift(m);s.log.length=Math.min(s.log.length,30)};
+  if(s.w!==null||p!==s.t)return;const pl=i=>players[i],sq=BD[s.pos[p]],L=m=>{s.log.unshift(m);s.log.length=Math.min(s.log.length,30)};
   if(a.k==='roll'&&s.ph==='roll'){
    s.d=[1+Math.random()*6|0,1+Math.random()*6|0];const o=s.pos[p];s.pos[p]=(o+s.d[0]+s.d[1])%40;
    if(s.pos[p]<o){s.cash[p]+=200;L(pl(p)+' passed GO (+$200)')}
@@ -147,11 +198,10 @@ mono:{title:'Monopoly (lite)',min:2,max:6,
    else if(q[0].includes('Tax')){s.cash[p]-=100;L(pl(p)+' pays $100 tax')}
    else if(q[0]==='Chance'||q[0]==='Community'){const x=(Math.random()*7|0)*50-100;s.cash[p]+=x;L(`${pl(p)} ${x>=0?'gains':'loses'} $${Math.abs(x)} (${q[0]})`)}
    if(s.cash[p]<0){s.out[p]=true;for(const k in s.own)if(s.own[k]===p)delete s.own[k];L(pl(p)+' is bankrupt!');s.ph='end';s.d=[1,2]}
-   const alive=s.out.map((o,i)=>o?-1:i).filter(i=>i>=0);if(alive.length===1){s.w=alive[0]}
-  }else if(a.k==='buy'&&s.ph==='buy'){const k=s.pos[p];s.cash[p]-=sq[1];s.own[k]=p;s.ph='end';L(`${pl(p)} buys ${sq[0]} for $${sq[1]}`)}
+   const alive=s.out.map((o,i)=>o?-1:i).filter(i=>i>=0);if(alive.length===1)s.w=alive[0];
+  }else if(a.k==='buy'&&s.ph==='buy'){s.cash[p]-=sq[1];s.own[s.pos[p]]=p;s.ph='end';L(`${pl(p)} buys ${sq[0]} for $${sq[1]}`)}
   else if(a.k==='skip'&&s.ph==='buy')s.ph='end';
-  else if(a.k==='end'&&s.ph==='end'){if(s.d[0]!==s.d[1]||s.out[p]){do{s.t=(s.t+1)%n}while(s.out[s.t])}s.ph='roll'}
-  function pl(i){return players[i]}},
+  else if(a.k==='end'&&s.ph==='end'){if(s.d[0]!==s.d[1]||s.out[p]){do{s.t=(s.t+1)%n}while(s.out[s.t])}s.ph='roll'}},
  render(s,me,pl){
   const rc=i=>i<=10?[10,10-i]:i<20?[20-i,0]:i<=30?[0,i-20]:[i-30,10];
   const cells=BD.map((q,i)=>{const[r,c]=rc(i),ow=s.own[i];
@@ -159,47 +209,76 @@ mono:{title:'Monopoly (lite)',min:2,max:6,
    return `<div class="mc" style="grid-area:${r+1}/${c+1};border-bottom-color:${ow!==undefined?COL[ow]:'var(--bd)'}"><b>${q[0]}</b>${q[1]?'<br>$'+q[1]:''}<br>${tk}</div>`}).join('');
   const my=s.t===me&&s.w===null,q=BD[s.pos[s.t]];
   const btns=my?(s.ph==='roll'?'<button class="p" onclick="act({k:\'roll\'})">🎲 Roll dice</button>':s.ph==='buy'?`<button class="p" onclick="act({k:'buy'})">Buy ${q[0]} ($${q[1]})</button><button onclick="act({k:'skip'})">Pass</button>`:'<button class="p" onclick="act({k:\'end\'})">End turn</button>'):'';
-  const head=s.w!==null?`<h2>🏆 ${esc(pl[s.w])} wins!</h2>`:`<b>${dot(s.t)}${esc(pl[s.t])}'s turn</b><div>🎲 ${s.d[0]} + ${s.d[1]}</div>`;
+  const head=s.w!==null?`<h2>🏆 ${pl[s.w]} wins!</h2>`:`<b>${dot(s.t)}${pl[s.t]}'s turn</b><div>🎲 ${s.d[0]} + ${s.d[1]}</div>`;
   const sc=pl.map((p,i)=>`<div>${dot(i)}${p}: ${s.out[i]?'out':'$'+s.cash[i]}</div>`).join('');
-  return `<div class="mono">${cells}<div class="mid">${head}<div class="row">${btns}</div>${sc}<div class="log">${s.log.slice(0,4).join('<br>')}</div></div></div>
-  <p class="mu">Simplified rules: buy properties, pay 10% rent, collect $200 at GO, doubles roll again. Last player standing wins.</p>`}}
+  return `<div class="mono">${cells}<div class="mid">${head}<div class="row">${btns}</div>${sc}<div class="log">${s.log.slice(0,4).join('<br>')}</div></div></div>`}},
+
+rps:{title:'Rock Paper Scissors',icon:'✌️',min:2,max:2,
+ how:'Both players secretly pick Rock, Paper or Scissors at the same time. Rock beats Scissors, Scissors beats Paper, Paper beats Rock. Matching picks replay the round. First to win 3 rounds takes the match.',
+ init:()=>({c:[null,null],sc:[0,0],w:null,last:null,res:''}),
+ act(s,a,p){if(p>1||s.w!==null||s.c[p]!==null)return;s.c[p]=a.m;
+  if(s.c[0]!==null&&s.c[1]!==null){const[x,y]=s.c,d=(x-y+3)%3;s.last=[x,y];
+   if(d===1){s.sc[0]++;s.res=players[0]+' takes the round'}else if(d===2){s.sc[1]++;s.res=players[1]+' takes the round'}else s.res='Tie round – go again';
+   s.c=[null,null];if(s.sc[0]>=3)s.w=0;else if(s.sc[1]>=3)s.w=1}},
+ render:(s,me,pl)=>bar(pl.map((p,i)=>p+': '+s.sc[i]),-1)+`<p class="st">${s.w!==null?pl[s.w]+' wins the match! 🎉':s.c[me]!==null&&me<2?'Waiting for opponent…':'Pick your move (first to 3)'}</p>`+
+  (s.last?`<p class="st" style="font-size:2.4rem">${RP[s.last[0]]} vs ${RP[s.last[1]]}<br><small class="mu">${s.res}</small></p>`:'')+
+  (s.w===null&&me<2?`<div class="row" style="justify-content:center">${RP.map((e,i)=>`<button class="big" onclick="act({m:${i}})">${e}</button>`).join('')}</div>`:'')},
+
+mem:{title:'Memory Match',icon:'🧠',min:2,max:6,
+ how:'16 face-down cards hide 8 pairs. On your turn flip two cards. If they match, you keep the pair, score a point and go again. If not, they flip back and the next player goes. When all pairs are found, the player with the most pairs wins.',
+ init(n){return{c:[...EM,...EM].sort(()=>Math.random()-.5),up:[],done:Array(16).fill(-1),t:0,sc:Array(n).fill(0),w:null,lock:0}},
+ act(s,a,p,n){if(s.w!==null||s.lock||p!==s.t||s.done[a.i]>=0||s.up.includes(a.i))return;s.up.push(a.i);
+  if(s.up.length===2){const[x,y]=s.up;
+   if(s.c[x]===s.c[y]){s.done[x]=s.done[y]=p;s.sc[p]++;s.up=[];
+    if(s.done.every(v=>v>=0)){const m=Math.max(...s.sc);s.w=s.sc.filter(v=>v===m).length>1?-1:s.sc.indexOf(m)}}
+   else{s.lock=1;setTimeout(()=>{if(G&&G.s===s){s.up=[];s.lock=0;s.t=(s.t+1)%n;bc()}},1100)}}},
+ render:(s,me,pl)=>bar(pl.map((p,i)=>p+': '+s.sc[i]),s.w===null?s.t:-1)+msg(s,me,pl)+`<div class="mem">${s.c.map((e,i)=>{const o=s.done[i],f=o>=0||s.up.includes(i);return `<button onclick="act({i:${i}})" style="${o>=0?'border-color:'+COL[o]:''}">${f?e:'❓'}</button>`}).join('')}</div>`},
+
+rev:{title:'Reversi',icon:'⚫',min:2,max:2,
+ how:'Black moves first. On your turn place a disc so it traps one or more of your opponent\'s discs in a straight line (any direction) between your new disc and another of yours – the trapped discs flip to your colour. Dots show legal moves. If you cannot move, your turn is skipped. When neither player can move, whoever has more discs wins.',
+ init(){const b=Array(64).fill(-1);b[27]=b[36]=1;b[28]=b[35]=0;return{b,t:0,w:null}},
+ act(s,a,p){if(s.w!==null||p!==s.t)return;const f=flips(s.b,a.i,p);if(!f.length)return;s.b[a.i]=p;f.forEach(i=>s.b[i]=p);
+  if(moves(s.b,1-p).length)s.t=1-p;else if(!moves(s.b,p).length){const n=[0,0];s.b.forEach(v=>v>=0&&n[v]++);s.w=n[0]===n[1]?-1:n[0]>n[1]?0:1}},
+ render(s,me,pl){const mv=s.w===null&&s.t===me?moves(s.b,me):[],n=[0,0];s.b.forEach(v=>v>=0&&n[v]++);
+  return bar(pl.map((p,i)=>p+': '+n[i]),s.w===null?s.t:-1,['#111','#fff'])+msg(s,me,pl)+`<div class="rv">${s.b.map((v,i)=>`<div onclick="act({i:${i}})">${v>=0?`<i style="background:${v?'#fff':'#111'}"></i>`:mv.includes(i)?'<b></b>':''}</div>`).join('')}</div>`}},
+
+gmk:{title:'Gomoku',icon:'⭕',min:2,max:2,
+ how:'Players alternate placing stones (Black first) on a 15×15 board. The first player to line up five stones in a row – horizontally, vertically or diagonally – wins. Click an empty square on your turn. The latest stone is outlined in red.',
+ init:()=>({b:Array(225).fill(-1),t:0,w:null,last:-1}),
+ act(s,a,p){if(s.w!==null||p!==s.t||s.b[a.i]>=0)return;s.b[a.i]=p;s.last=a.i;const r=a.i/15|0,c=a.i%15;
+  for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){let n=1;for(const m of[1,-1]){let R=r+dr*m,C=c+dc*m;while(R>=0&&R<15&&C>=0&&C<15&&s.b[R*15+C]===p){n++;R+=dr*m;C+=dc*m}}if(n>=5)s.w=p}
+  if(s.w===null){if(s.b.every(x=>x>=0))s.w=-1;else s.t=1-p}},
+ render:(s,me,pl)=>bar(pl,s.w===null?s.t:-1,['#111','#fff'])+msg(s,me,pl)+`<div class="gm">${s.b.map((v,i)=>`<div onclick="act({i:${i}})">${v>=0?`<i style="background:${v?'#fff':'#111'};${i===s.last?'outline:2px solid red':''}"></i>`:''}</div>`).join('')}</div>`}
 };
 const BD="Go,Mediterranean:60,Community,Baltic:60,Income Tax,Reading RR:200,Oriental:100,Chance,Vermont:100,Connecticut:120,Jail,St. Charles:140,Electric Co:150,States:140,Virginia:160,Penn RR:200,St. James:180,Community,Tennessee:180,New York:200,Free Parking,Kentucky:220,Chance,Indiana:220,Illinois:240,B&O RR:200,Atlantic:260,Ventnor:260,Water Works:150,Marvin:280,Go To Jail,Pacific:300,N. Carolina:300,Community,Pennsylvania:320,Short Line:200,Chance,Park Place:350,Luxury Tax,Boardwalk:400".split(',').map(x=>{const[a,b]=x.split(':');return[a,+b||0]});
 
 /* ---------- Pong engine ---------- */
 function pongStep(s,n){
   if(s.w!==null)return;
-  if(n<2){const t=s.by-40;s.p[1]+=Math.max(-3.5,Math.min(3.5,t-s.p[1]))}  // AI opponent when playing solo
-  s.bx+=s.vx;s.by+=s.vy;
-  if(s.by<8||s.by>392)s.vy*=-1;
-  for(const[i,x]of[[0,20],[1,580]]){
-    const y=s.p[i];
-    if(Math.abs(s.bx-x)<12&&s.by>y-4&&s.by<y+84&&(i?s.vx>0:s.vx<0)){
-      s.vx=-s.vx*1.06;s.vy=((s.by-y-40)/40)*5}}
-  if(s.bx<0||s.bx>600){const w=s.bx<0?1:0;s.sc[w]++;
-    if(s.sc[w]>=7)s.w=w;
-    Object.assign(s,{bx:300,by:200,vx:w?-4:4,vy:Math.random()*4-2})}
+  if(n<2){const t=s.by-40;s.p[1]+=Math.max(-3.5,Math.min(3.5,t-s.p[1]))}
+  s.bx+=s.vx;s.by+=s.vy;if(s.by<8||s.by>392)s.vy*=-1;
+  for(const[i,x]of[[0,20],[1,580]]){const y=s.p[i];
+    if(Math.abs(s.bx-x)<12&&s.by>y-4&&s.by<y+84&&(i?s.vx>0:s.vx<0)){s.vx=-s.vx*1.06;s.vy=((s.by-y-40)/40)*5}}
+  if(s.bx<0||s.bx>600){const w=s.bx<0?1:0;s.sc[w]++;if(s.sc[w]>=7)s.w=w;Object.assign(s,{bx:300,by:200,vx:w?-4:4,vy:Math.random()*4-2})}
 }
 function buildPong(){
-  app.innerHTML=`<div class="row" style="justify-content:space-between"><h1>Pong</h1>${host?'<button onclick="back()">← Lobby</button>':''}</div>
-  <canvas id="cv" width="600" height="400"></canvas>
-  <p class="mu" style="text-align:center">${me<2?'You are '+(me?'RIGHT':'LEFT')+' paddle · move mouse/touch or use W/S or ↑/↓':'Spectating'}${players.length<2?' · Solo mode vs. AI (a friend can still join)':''}</p>`;
-  const cv=$('#cv');let y=160;
-  const mv=e=>{if(me>1)return;const r=cv.getBoundingClientRect(),py=(e.clientY-r.top)*400/r.height;y=py-40;act({y})};
+  main.innerHTML=`<div class="gh"><h2>🏓 Pong</h2><div class="row"><button onclick="help('pong')">📖 How to play</button>${host?'<button onclick="back()">← Lobby</button>':''}</div></div>
+  <div class="card"><canvas id="cv" width="600" height="400"></canvas>
+  <p class="mu" style="text-align:center">${me<2?'You are the '+(me?'RIGHT':'LEFT')+' paddle':'Spectating'}${players.length<2?' · Solo mode vs. AI (a friend can still join)':''}</p></div>`;
+  const cv=$('#cv'),mv=e=>{if(me>1)return;const r=cv.getBoundingClientRect();py=Math.max(0,Math.min(320,(e.clientY-r.top)*400/r.height-40));act({y:py})};
   cv.onmousemove=mv;cv.ontouchmove=e=>{e.preventDefault();mv(e.touches[0])};
-  const keys={};onkeydown=e=>{keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()};onkeyup=e=>delete keys[e.key];
-  setInterval(()=>{if(!G||G.type!=='pong'||me>1)return;
-    const d=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);if(d){y=Math.max(0,Math.min(320,y+d*7));act({y})}},16);
 }
+const keys={};
+onkeydown=e=>{if(document.activeElement.tagName==='INPUT')return;keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()};onkeyup=e=>delete keys[e.key];
+setInterval(()=>{if(!G||G.type!=='pong'||me>1)return;const d=(keys.ArrowDown||keys.s||keys.S?1:0)-(keys.ArrowUp||keys.w||keys.W?1:0);if(d){py=Math.max(0,Math.min(320,py+d*7));act({y:py})}},16);
 function drawPong(){
   const cv=$('#cv');if(!cv||!G||G.type!=='pong')return;const x=cv.getContext('2d'),s=G.s;
-  x.fillStyle='#0b0d12';x.fillRect(0,0,600,400);
-  x.fillStyle='#333';for(let i=0;i<400;i+=20)x.fillRect(298,i,4,10);
+  x.fillStyle='#0b0d12';x.fillRect(0,0,600,400);x.fillStyle='#333';for(let i=0;i<400;i+=20)x.fillRect(298,i,4,10);
   x.fillStyle=COL[0];x.fillRect(10,s.p[0],10,80);x.fillStyle=COL[1];x.fillRect(580,s.p[1],10,80);
   x.fillStyle='#fff';x.beginPath();x.arc(s.bx,s.by,8,0,7);x.fill();
   x.font='bold 40px system-ui';x.textAlign='center';x.fillText(s.sc[0],240,50);x.fillText(s.sc[1],360,50);
-  x.font='16px system-ui';x.fillText(esc(players[0]||'P1').replace(/&amp;/g,'&'),150,385);x.fillText(players[1]?players[1].replace(/&amp;/g,'&'):'AI',450,385);
-  if(s.w!==null){x.font='bold 32px system-ui';x.fillText((players[s.w]||'AI')+' wins!',300,210)}
+  x.font='16px system-ui';x.fillText(un(players[0]||'P1'),150,385);x.fillText(players[1]?un(players[1]):'AI',450,385);
+  if(s.w!==null){x.font='bold 32px system-ui';x.fillText((players[s.w]?un(players[s.w]):'AI')+' wins!',300,210)}
 }
 ui();
 </script></body></html>

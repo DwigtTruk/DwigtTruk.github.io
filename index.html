@@ -74,7 +74,7 @@ table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:6px;text-al
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),main=$('#main');
-const VER='1.5.0';$('#ver').textContent='v'+VER;
+const VER='1.5.1';$('#ver').textContent='v'+VER;
 const COL=['#e11d48','#2563eb','#16a34a','#d97706','#9333ea','#0891b2'],C4=['#ef4444','#facc15'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const un=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
@@ -110,7 +110,8 @@ function hostChat(i,x){x=String(x).slice(0,200);addChat(i,x);conns.forEach(c=>c.
 function addChat(i,x){const l=$('#cl');if(!l)return;const d=document.createElement('div');d.innerHTML=`<b style="color:${COL[i%6]}">${players[i]||'?'}</b>: `;d.append(x);l.append(d);l.scrollTop=l.scrollHeight}
 
 /* ---------- networking (host-authoritative WebRTC via PeerJS) ---------- */
-function bc(){chk();const m={t:'room',players,g:G,lb};conns.forEach(c=>c.open&&c.send(m));ui()}
+function bc(){chk();const m={t:'room',players,g:G,lb};
+  conns.forEach(c=>{if(!c.open)return;const h=G&&G.type==='hang'&&G.s.w===null&&G.s.word&&c.pi!==G.s.setter;c.send(h?{...m,g:{...G,s:{...G.s,word:null}}}:m)});ui()}
 function act(a){host?apply(a,0):hc.send({t:'act',a})}
 function apply(a,p){if(!G)return;GAMES[G.type].act(G.s,a,p,players.length);if(!GAMES[G.type].rt)bc()}
 function nm(){name=esc(($('#nm')||{}).value||'').trim().slice(0,14)||'Player';try{localStorage.ghub_name=name}catch(e){}}
@@ -309,11 +310,20 @@ mancala:{title:'Mancala',icon:'🫘',min:2,max:2,
   return bar(pl.map((p,i)=>p+': '+s.b[i*7+6]),s.w===null?s.t:-1)+msg(s,me,pl)+`<div style="display:grid;grid-template-columns:1fr repeat(6,1fr) 1fr;gap:6px;max-width:540px;margin:auto">${st('grid-row:1/3;grid-column:1')}${s.b[o*7+6]}</div>${[5,4,3,2,1,0].map(j=>pit(o*7+j,false)).join('')}${st('grid-row:1/3;grid-column:8')}${s.b[v*7+6]}</div>${[0,1,2,3,4,5].map(j=>pit(v*7+j,true)).join('')}</div>`}},
 
 hang:{title:'Hangman',icon:'🔤',min:2,max:6,
- how:'Players take turns picking a letter in the hidden word. A correct letter lets you guess again. A wrong letter costs the team a life (7 in total) and passes the turn. Whoever completes the word wins – but if the lives run out, everybody loses.',
- init:()=>({word:pick(WORDS),g:[],t:0,miss:0,w:null}),
- act(s,a,p,n){if(s.w!==null||p!==s.t||!/^[A-Z]$/.test(a.l)||s.g.includes(a.l))return;s.g.push(a.l);
-  if(!s.word.includes(a.l)){s.miss++;s.t=(s.t+1)%n;if(s.miss>=7)s.w=-1}else if([...s.word].every(c=>s.g.includes(c)))s.w=p},
- render:(s,me,pl)=>bar(pl,s.w===null?s.t:-1)+msg(s,me,pl)+`<p class="st" style="font-size:2.2rem;letter-spacing:.15em">${[...s.word].map(c=>s.g.includes(c)||s.w!==null?c:'_').join(' ')}</p><p class="st">${'❤️'.repeat(7-s.miss)}${'🖤'.repeat(s.miss)}</p><div class="row" style="justify-content:center">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button class="sm" ${s.g.includes(l)||s.w!==null||s.t!==me?'disabled':''} onclick="act({l:'${l}'})">${l}</button>`).join('')}</div>`},
+ how:'One player is picked at random as the WORD MASTER (👑) and secretly types a word (or taps Random). Everyone else takes turns guessing letters. A correct letter lets you guess again; a wrong letter costs the team one of 7 lives and passes the turn. The guesser who completes the word wins. If the lives run out, the word master wins!',
+ init:n=>({setter:Math.random()*n|0,word:null,mask:[],g:[],t:0,miss:0,w:null,ph:'set',n0:n}),
+ act(s,a,p,n){if(s.w!==null)return;
+  if(s.ph==='set'){if(p!==s.setter||a.k!=='set'||!/^[A-Z]{3,12}$/.test(a.word))return;
+   s.word=a.word;s.mask=Array(a.word.length).fill('_');s.ph='guess';s.t=(s.setter+1)%n;return}
+  if(p!==s.t||p===s.setter||!/^[A-Z]$/.test(a.l)||s.g.includes(a.l))return;s.g.push(a.l);
+  if(!s.word.includes(a.l)){s.miss++;if(s.miss>=7){s.w=s.setter;return}do{s.t=(s.t+1)%n}while(s.t===s.setter)}
+  else{s.mask=[...s.word].map(c=>s.g.includes(c)?c:'_');if(!s.mask.includes('_'))s.w=p}},
+ render(s,me,pl){const bar2=bar(pl.map((p,i)=>(i===s.setter?'👑 ':'')+p),s.w===null&&s.ph==='guess'?s.t:-1);
+  if(s.ph==='set')return bar2+(me===s.setter?`<p class="st">You are the word master! Choose a secret word (3–12 letters).</p><div class="row" style="justify-content:center"><input id="hw" placeholder="SECRET WORD" maxlength="12" autocomplete="off" style="text-transform:uppercase"><button class="p" onclick="hwSet()">Set word</button><button onclick="act({k:'set',word:pick(WORDS)})">🎲 Random</button></div>`:`<p class="st">Waiting for ${pl[s.setter]} (the word master) to choose a word…</p>`);
+  const show=s.word&&(me===s.setter||s.w!==null)?[...s.word]:s.mask,over=s.w!==null;
+  return bar2+`<p class="st">${over?(s.w===s.setter?pl[s.setter]+' (word master) wins – nobody guessed it! 🎉':pl[s.w]+' guessed the word! 🎉'):(s.t===me?'Your turn – guess a letter':me===s.setter?'You chose the word – watch them squirm 😈':pl[s.t]+"'s turn")}</p>
+  <p class="st" style="font-size:2.2rem;letter-spacing:.15em">${show.map(c=>c==='_'?'_':c).join(' ')}</p><p class="st">${'❤️'.repeat(7-s.miss)}${'🖤'.repeat(s.miss)}</p>
+  <div class="row" style="justify-content:center">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button class="sm" ${s.g.includes(l)||over||s.t!==me||me===s.setter?'disabled':''} onclick="act({l:'${l}'})">${l}${s.g.includes(l)&&s.word&&!s.word.includes(l)?'✗':''}</button>`).join('')}</div>`}},
 
 mm:{title:'Mastermind',icon:'🧩',min:2,max:6,
  how:'A secret code of 4 colours (colours may repeat) has been chosen. Players take turns building a guess from the palette and pressing Guess. ● means a right colour in the right place, ○ means a right colour in the wrong place. Everyone shares the same clues. Crack the code to win – you have 10 guesses in total.',
@@ -464,6 +474,7 @@ function mpAct(s,a,p,n){
 
 const WORDS='PLANET,GUITAR,JUNGLE,CASTLE,PIRATE,ROCKET,WIZARD,DRAGON,BRIDGE,COFFEE,GARDEN,MONKEY,ORANGE,PUZZLE,SPIDER,TUNNEL,VIOLIN,WINTER,CACTUS,DONKEY,FOREST,LANTERN,MYSTERY,PENGUIN,VOLCANO,CAMERA,PYRAMID,BALLOON,THUNDER,KITCHEN'.split(',');
 const MC=['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7'],RK='A,2,3,4,5,6,7,8,9,10,J,Q,K'.split(',');let mg=[],ksel=null;
+function hwSet(){const v=($('#hw').value||'').trim().toUpperCase();if(/^[A-Z]{3,12}$/.test(v))act({k:'set',word:v});else alert('Use 3–12 letters, A–Z only')}
 const mmAdd=c=>{if(mg.length<4)mg.push(c);game()},mmDel=()=>{mg.pop();game()},mmGo=()=>{if(mg.length===4){act({g:mg});mg=[]}};
 function rxNext(s){setTimeout(()=>{if(G&&G.s===s&&s.w===null){s.go=true;bc()}},2000+Math.random()*3000)}
 function wk(s){const k=++s.k;s.m=Math.random()*9|0;setTimeout(()=>{if(G&&G.s===s&&s.w===null&&s.k===k){wk(s);bc()}},1000)}
